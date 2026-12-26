@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="my" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NovelFlow Studio - Wunzinn & MM Xianxia ဝတ္ထုဘာသာပြန်နှင့် SQL Library စနစ်</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <!-- Google Fonts: Padauk & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Padauk:wght@400;700&display=swap" rel="stylesheet">
+
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'Padauk', 'sans-serif'],
+                            novel: ['Padauk', 'Pyidaungsu', 'Myanmar3', 'Myanmar Text', 'serif'],
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body id="appBody" class="min-h-screen text-slate-800 dark:text-slate-100 antialiased selection:bg-orange-500 selection:text-white">
+
+    <!-- Hidden Global File Inputs -->
+    <input type="file" id="sqlImportFileInput" accept=".sql,.txt,.json" class="hidden" onchange="window.handleSqlFileImport(event)">
+    <input type="file" id="sourceTxtFileInput" accept=".txt,.md,.html,.htm,.mhtml" class="hidden" onchange="window.handleSourceTxtUpload(event)">
+
+    <!-- Fixed Top Navbar (Always pinned at top) -->
+    <header class="top-fixed-navbar glass-panel fixed top-0 left-0 right-0 z-40 w-full px-2.5 pb-2 sm:px-6 sm:pb-3 shadow-md overflow-hidden">
+            <div class="max-w-7xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2 min-w-0 w-full">
+                <!-- Brand -->
+                <div onclick="window.switchTab('home')" class="flex items-center gap-2 sm:gap-2.5 cursor-pointer min-w-0 shrink-0 sm:shrink">
+                    <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center text-white shadow-lg shadow-orange-500/30 shrink-0" style="background: linear-gradient(135deg, #f97316, #f59e0b);">
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"></path><line x1="16" y1="8" x2="2" y2="22"></line><line x1="17.5" y1="15" x2="9" y2="15"></line></svg>
+                    </div>
+                    <div class="hidden sm:block min-w-0">
+                        <h1 class="font-bold text-base sm:text-xl tracking-tight bg-gradient-to-r from-orange-400 to-amber-300 bg-clip-text text-transparent whitespace-nowrap truncate" style="color: #fb923c;">
+                            NovelFlow Studio
+                        </h1>
+                        <p class="text-xs text-slate-400 truncate">
+                            Wunzinn & MM Xianxia ဘာသာပြန် နှင့် SQL Library စနစ်
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Top Right Action Buttons -->
+                <div class="flex items-center justify-end gap-1 sm:gap-2 min-w-0 flex-1 sm:flex-initial">
+                    <button type="button" onclick="window.openWordExportModal()" class="glass-panel hover:bg-blue-500/15 p-1.5 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0" title="Computer Microsoft Word (.doc) ဖိုင်ထုတ်ယူရန်">
+                        <svg class="w-4 h-4 text-blue-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                        <span class="hidden sm:inline text-blue-300 font-semibold">Word ထုတ်ရန်</span>
+                    </button>
+
+                    <button type="button" onclick="window.openAdvancedNotesModal()" class="glass-panel hover:bg-orange-500/10 px-2 py-1.5 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-1 sm:gap-1.5 transition active:scale-95 min-w-0 shrink" title="၅၀၀ ပြည့်တိုင်း အလိုအလျောက် သိမ်းဆည်းပေးသော မှတ်စုစနစ်">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                        <span class="hidden sm:inline whitespace-nowrap">မှတ်စု (Note)</span>
+                        <span id="topNavNoteCountBadge" class="text-[10px] sm:text-[11px] px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold truncate max-w-[76px] sm:max-w-none">0/500</span>
+                        <span id="noteBadge" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-500 hidden shrink-0" style="width: 7px; height: 7px; background: #f59e0b;"></span>
+                    </button>
+
+                    <button type="button" onclick="window.toggleModal('bgModal')" class="glass-panel hover:bg-orange-500/10 p-1.5 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition active:scale-95 shrink-0" title="နောက်ခံပုံ ပြောင်းရန်">
+                        <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                        <span class="hidden md:inline">နောက်ခံပုံ</span>
+                    </button>
+
+                    <button type="button" onclick="window.toggleModal('apiModal')" class="glass-panel hover:bg-orange-500/10 px-2 py-1.5 sm:px-3 sm:py-2 rounded-xl text-[11px] sm:text-sm font-medium flex items-center gap-1 sm:gap-1.5 transition active:scale-95 whitespace-nowrap shrink-0" title="Gemini API Key ၁၀ ခု ထည့်သွင်းရန်">
+                        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-orange-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path></svg>
+                        <span><span class="hidden sm:inline">API Keys </span><span class="sm:hidden">Keys </span>(<span id="topNavKeyCountBadge">0/10</span>)</span>
+                    </button>
+
+                    <button type="button" onclick="window.toggleTheme()" class="glass-panel hover:bg-orange-500/10 p-1.5 sm:p-2 rounded-xl transition active:scale-95 shrink-0" title="Dark / Light Mode">
+                        <svg id="sunIcon" class="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                        <svg id="moonIcon" class="w-4 h-4 sm:w-5 sm:h-5 text-orange-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                    </button>
+                </div>
+            </div>
+    </header>
+
+    <!-- Background Overlay Layer -->
+    <div id="bgOverlay" class="bg-overlay-layer min-h-screen flex flex-col">
+
+        <!-- ================= 1. HOME VIEW (TRANSLATOR WORKSPACE) ================= -->
+        <main id="viewHome" class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-6 flex flex-col gap-4 sm:gap-6">
+
+            <!-- URL Extractor Bar + (-1 Ch / +1 Ch) Stepper + WuxiaSpot/FanMTL Bypass Helpers -->
+            <section class="glass-panel rounded-2xl p-3 sm:p-4 shadow-md">
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="relative flex-1">
+                        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" style="top: 50%; transform: translateY(-50%); left: 14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                        <input 
+                            type="url" 
+                            id="novelUrl" 
+                            oninput="window.saveWorkspaceDraft()"
+                            placeholder="wuxiaspot.com သို့မဟုတ် fanmtl.com Chapter Link ကို ဒီမှာထည့်ပါ..." 
+                            style="padding-left: 2.5rem; padding-right: 2.25rem;"
+                            class="w-full pl-10 pr-9 py-2.5 sm:py-3 rounded-xl bg-slate-100/70 dark:bg-slate-800/70 border border-slate-300/50 dark:border-slate-700/60 focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
+                        >
+                        <button type="button" onclick="document.getElementById('novelUrl').value=''; window.saveWorkspaceDraft();" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200" style="top: 50%; transform: translateY(-50%); right: 12px; background: transparent; border: none;" title="Link ရှင်းရန်">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+                        <button type="button" onclick="window.stepNovelUrlChapter(-1)" class="px-2.5 py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-bold shrink-0" title="URL ထဲမှ အခန်းနံပါတ်ကို ရှေ့တစ်ခန်း (-1) လျှော့၍ ဆွဲထုတ်ပြီး သိမ်းရန်">
+                            ◀ -1 Ch
+                        </button>
+                        <button 
+                            type="button"
+                            id="extractBtn"
+                            onclick="window.extractNovelFromUrl()" 
+                            style="background: linear-gradient(90deg, #f97316, #f59e0b); color: #fff; border: none;"
+                            class="flex-1 sm:flex-initial min-w-0 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white font-medium px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-orange-500/25 flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-sm transition active:scale-95 disabled:opacity-50"
+                            title="wuxiaspot.com / fanmtl.com မှ Multi-Engine စနစ်ဖြင့် စာသားဆွဲထုတ်ပြီး ၁၅၀ ခန်း သိုလှောင်ခန်းထဲ သိမ်းမည်"
+                        >
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3l1.912 5.813a2 2 0 001.275 1.275L21 12l-5.813 1.912a2 2 0 00-1.275 1.275L12 21l-1.912-5.813a2 2 0 00-1.275-1.275L3 12l5.813-1.912a2 2 0 001.275-1.275L12 3z"></path></svg>
+                            <span class="truncate">ဝတ္ထုစာသားထုတ်မည်</span>
+                        </button>
+                        <button type="button" onclick="window.stepNovelUrlChapter(1)" class="px-2.5 py-2.5 sm:py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-bold shrink-0" title="URL ထဲမှ အခန်းနံပါတ်ကို နောက်တစ်ခန်း (+1) တိုး၍ တစ်ခန်းချင်း ဆွဲထုတ်ပြီး သိမ်းရန်">
+                            +1 Ch ▶
+                        </button>
+                    </div>
+                </div>
+
+                <!-- WuxiaSpot & FanMTL 100% Guaranteed Extractor Tools (Phone + Computer) -->
+                <div class="flex flex-wrap items-center gap-1.5 mt-2.5">
+                    <span class="text-[11px] px-2 py-1 rounded-lg bg-orange-500/15 border border-orange-500/30 text-orange-300 font-semibold">
+                        ⚡ WuxiaSpot & FanMTL 8-Engine Ready
+                    </span>
+                    <button type="button" onclick="window.openCurrentUrlInBrowser()" style="background: rgba(14,165,233,0.16); border: 1px solid rgba(56,189,248,0.35); color: #7dd3fc;" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition" title="Browser တွင် ဖွင့်ပြီး Select All -> Copy လုပ်၍ Smart Paste နှိပ်နိုင်သည်">
+                        🌐 Link ဖွင့်ကြည့်မည်
+                    </button>
+                    <button type="button" onclick="window.smartPasteAndCleanFromSite()" style="background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7;" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition" title="WuxiaSpot / FanMTL မှ Copy ကူးလာသော စာသား (သို့) HTML ကို အလိုအလျောက် သန့်စင်၍ ထည့်ပေးမည်">
+                        ✨ Smart Paste (အော်တိုသန့်စင်)
+                    </button>
+                    <button type="button" onclick="document.getElementById('sourceTxtFileInput').click()" style="background: rgba(99,102,241,0.18); border: 1px solid rgba(129,140,248,0.4); color: #a5b4fc;" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition" title="ဖုန်း/ကွန်ပျူတာ Browser မှ Save ထားသော .html / .mhtml / .txt ဖိုင်မှ စာသားသီးသန့်ထုတ်ရန်">
+                        📂 .HTML / .TXT ထည့်မည်
+                    </button>
+                    <button type="button" onclick="window.openBypassHelperModal()" style="background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition sm:ml-auto" title="Cloudflare ပိတ်ထားပါက ဖုန်းနှင့် ကွန်ပျူတာအတွက် ၁၀၀% ရစေမည့် နည်းလမ်းများ (Bookmarklet / Worker Proxy / HTML Paste)">
+                        🛠 Cloudflare ကျော်နည်း / Proxy
+                    </button>
+                </div>
+
+                <!-- DEDICATED 150-CHAPTER EXTRACTED SOURCE STORAGE VAULT -->
+                <div id="extractedVaultSection" class="mt-3 pt-3 border-t border-slate-200/40 dark:border-slate-700/60">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0" style="width: 10px; height: 10px; background: #38bdf8; display: inline-block;"></span>
+                            <h3 class="text-xs sm:text-sm font-bold text-sky-300 truncate">
+                                📥 Link မှ ထုတ်ပြီးသား မူရင်းအခန်းများ (၁၅၀ ခန်းအထိ သီးသန့်သိမ်းဆည်းရန်)
+                            </h3>
+                            <span id="extractedVaultCountBadge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-300 font-bold shrink-0">
+                                0 / 150 ခန်း
+                            </span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+                            <button type="button" onclick="window.saveCurrentSourceBoxToVault()" style="background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.4); color: #7dd3fc;" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition" title="လက်ရှိ Source အကွက်ထဲရှိ စာသားကို သိမ်းဆည်းရန်">
+                                + လက်ရှိစာသားသိမ်းမည်
+                            </button>
+                            <button type="button" onclick="window.toggleExtractedVaultBody()" id="toggleVaultBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold transition">
+                                ▾ စာရင်းကြည့်ရန်
+                            </button>
+                            <button type="button" onclick="window.clearAllExtractedVault()" style="background: rgba(244,63,94,0.15); color: #fb7185;" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold transition" title="သိမ်းထားသော ၁၅၀ ခန်းစာရင်း အားလုံးဖျက်ရန်">
+                                🗑 အားလုံးဖျက်မည်
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Saved Extracted Source Chapters List (Max 150) -->
+                    <div id="extractedVaultListContainer" class="mt-2.5 max-h-60 overflow-y-auto flex flex-col gap-1.5 pr-1"></div>
+                </div>
+
+                <!-- Context & Active API Key Info Bar -->
+                <div id="autoPipelineBar" class="flex flex-wrap items-center gap-2 mt-2.5 pt-2.5 border-t border-slate-200/40 dark:border-slate-700/50">
+                    <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700/70" title="ရှေ့အခန်း၏ နောက်ဆုံးစာပိုဒ်ကို AI ထံ Reference ပေး၍ နာမ်စားနှင့် ဇာတ်ရှိန် ချိတ်ဆက်ပေးမည်">
+                        <input type="checkbox" id="usePrevContextCheckbox" checked onchange="safeSetItem('nf_use_prev_context', this.checked ? '1' : '0')" class="accent-orange-500">
+                        <span>ရှေ့အခန်း Context ချိတ်မည်</span>
+                    </label>
+                    <span id="customProxyStatusBadge" onclick="window.openBypassHelperModal()" class="cursor-pointer text-[11px] px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-300 font-medium hidden">
+                        🚀 Custom Worker Active
+                    </span>
+                    <button type="button" id="homeRootRulesBadgeBtn" onclick="window.openCustomRootRulesSection()" style="background: rgba(168,85,247,0.16); border: 1px solid rgba(168,85,247,0.4); color: #e9d5ff;" class="text-[11px] px-2.5 py-1 rounded-lg font-semibold transition" title="ဥပမာ wu = သိုင်း ဟု ကိုယ်တိုင်သတ်မှတ်ထားပါက wu ပါသမျှ စာသားတိုင်းကို AI က သိုင်း ဖြင့် ဘာသာပြန်ပေးမည်">
+                        ⚡ Root-Word စည်းမျဉ်း (0)
+                    </button>
+                    <span id="activeKeyIndicatorBadge" onclick="window.toggleModal('apiModal')" class="sm:ml-auto cursor-pointer text-[11px] px-2.5 py-1 rounded-lg bg-orange-500/15 border border-orange-500/30 text-orange-300 font-medium">
+                        🔑 Key #1 အသုံးပြုနေသည်
+                    </span>
+                </div>
+
+                <div id="statusBar" class="hidden mt-2.5 text-xs flex items-center justify-between gap-2 text-amber-400 font-medium px-1">
+                    <div class="flex items-center gap-2">
+                        <svg class="w-4 h-4 animate-spin shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>
+                        <span id="statusText">လုပ်ဆောင်နေပါသည်...</span>
+                    </div>
+                    <button type="button" id="cancelTaskBtn" onclick="window.cancelActiveTranslation()" style="background: rgba(244,63,94,0.2); color: #fda4af; border: 1px solid rgba(244,63,94,0.35);" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-[11px] font-semibold transition">
+                        ✕ ရပ်မည် (Cancel)
+                    </button>
+                </div>
+            </section>
+
+            <!-- Dual Panel: Source & Translation -->
+            <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 flex-1">
+
+                <!-- Left Panel: Source Novel Text -->
+                <div class="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col shadow-md min-h-[400px] lg:min-h-[520px] overflow-hidden" style="min-height: 420px;">
+                    <div class="flex flex-col gap-2 pb-3 mb-3 border-b border-slate-200/60 dark:border-slate-700/60">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-orange-500 shrink-0" style="width: 10px; height: 10px; background: #f97316; display: inline-block;"></span>
+                                <h2 class="font-semibold text-xs sm:text-base truncate">မူရင်း ဝတ္ထုစာသား (Source)</h2>
+                            </div>
+                            <span id="sourceCount" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-400 whitespace-nowrap shrink-0">0 စာလုံး • 0 ပိုဒ်</span>
+                        </div>
+                        <div class="panel-action-bar">
+                            <button type="button" onclick="window.pasteIntoSourceBox()" style="background: rgba(16,185,129,0.15); color: #34d399;" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 text-xs font-medium flex items-center gap-1 transition whitespace-nowrap" title="Clipboard မှ စာသား Paste ချပြီး အော်တိုသန့်စင်ရန်">
+                                <span>📋 Paste</span>
+                            </button>
+                            <button type="button" onclick="document.getElementById('sourceTxtFileInput').click()" style="background: rgba(99,102,241,0.15); color: #818cf8;" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-400 text-xs font-medium flex items-center gap-1 transition whitespace-nowrap" title=".txt သို့မဟုတ် .html / .mhtml ဝတ္ထုဖိုင်တင်ရန်">
+                                <span>📂 .TXT/.HTML</span>
+                            </button>
+                            <button type="button" onclick="window.cleanCurrentSourceBox()" style="background: rgba(245,158,11,0.15); color: #fbbf24;" class="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 text-xs font-medium flex items-center gap-1 transition whitespace-nowrap">
+                                <span>သန့်စင်မည်</span>
+                            </button>
+                            <button type="button" id="aiTermSearchBtn" onclick="window.extractGlossaryTermsWithAI()" style="background: rgba(168,85,247,0.22); border: 1px solid rgba(168,85,247,0.45); color: #e9d5ff;" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap shadow-sm" title="Link / မူရင်းစာပိုဒ်ထဲမှ လူအမည်၊ ဂိုဏ်း၊ သိုင်းကွက်နှင့် ကျင့်စဉ်အဆင့်များကို AI ဖြင့် ရှာပြီး Note နှင့် Archive ထဲ၌ မရှိသေးပါက တိုက်ရိုက်ထည့်ပေးမည်">
+                                <span>🔍 ဝေါဟာရရှာမည်</span>
+                            </button>
+                            <button type="button" id="aiTermBatchPickerBtn" onclick="window.openBatchGlossaryModal()" style="background: rgba(124,58,237,0.24); border: 1px solid rgba(139,92,246,0.55); color: #ede9fe;" class="px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition whitespace-nowrap shadow-sm" title="သိမ်းထားသော အခန်းများထဲမှ စိတ်ကြိုက်အခန်းနံပါတ် ရွေးချယ်၍ ဝေါဟာရရှာမည် (ရှာပြီး/မရှာရသေး ကြည့်နိုင်သည်)">
+                                <span>📚 အခန်းရွေး ဝေါဟာရရှာ</span>
+                            </button>
+                            <button type="button" onclick="window.copyText('sourceText', 'မူရင်းစာသားကို Copy ကူးပြီးပါပြီ')" class="px-2.5 py-1 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-700 text-xs font-medium flex items-center gap-1 transition whitespace-nowrap">
+                                <span>Copy</span>
+                            </button>
+                            <button type="button" onclick="window.clearText('sourceText')" style="background: rgba(244,63,94,0.15); color: #fb7185;" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-medium flex items-center gap-1 transition whitespace-nowrap ml-auto">
+                                <span>ဖျက်မည်</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <textarea 
+                        id="sourceText" 
+                        oninput="window.updateCharCount(); window.saveWorkspaceDraft();"
+                        placeholder="wuxiaspot.com သို့မဟုတ် fanmtl.com Link ကနေ ဆွဲထုတ်လိုက်တဲ့ ဝတ္ထုစာသားသီးသန့် ဒီမှာပေါ်လာပါမယ်။ (Ctrl + Enter နှိပ်၍လည်း တိုက်ရိုက်ဘာသာပြန်နိုင်ပါသည်)"
+                        class="novel-textarea flex-1 w-full bg-transparent resize-none focus:outline-none text-sm sm:text-base font-novel"
+                    ></textarea>
+
+                    <!-- Bottom Bar inside Left Panel -->
+                    <div class="pt-3 mt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                        <div class="flex items-center gap-1.5 w-full sm:w-auto min-w-0">
+                            <button type="button" onclick="window.openAdvancedNotesModal()" style="background: rgba(245,158,11,0.15); color: #fbbf24;" class="text-xs px-3 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 font-medium flex items-center justify-center gap-1.5 transition shrink-0">
+                                <span>+ Note / ဝေါဟာရ</span>
+                            </button>
+                            <select id="homeActiveNoteProfileSelect" onchange="window.switchActiveNoteProfile(this.value)" class="flex-1 min-w-0 sm:flex-initial sm:max-w-[160px] px-2.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs text-amber-300 truncate" title="ဘာသာပြန်ရာတွင် အသုံးပြုမည့် ဝတ္ထုအလိုက် Note Profile">
+                            </select>
+                        </div>
+
+                        <button 
+                            type="button"
+                            id="translateBtn"
+                            onclick="window.translateNovelStream()" 
+                            style="background: linear-gradient(90deg, #059669, #0d9488); color: #fff; border: none;"
+                            class="w-full sm:w-auto bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold px-4 sm:px-5 py-3 rounded-xl shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 text-xs sm:text-sm transition active:scale-95 disabled:opacity-50"
+                            title="Shortcut: Ctrl + Enter"
+                        >
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                            <span class="text-center leading-snug">Wunzinn & MM Xianxia ဟန်ဖြင့် ဘာသာပြန်မည်</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Panel: Myanmar Literary Output -->
+                <div class="glass-panel rounded-2xl p-3.5 sm:p-4 flex flex-col shadow-md min-h-[400px] lg:min-h-[520px] overflow-hidden" style="min-height: 420px;">
+                    <div class="flex flex-col gap-2 pb-3 mb-3 border-b border-slate-200/60 dark:border-slate-700/60">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" style="width: 10px; height: 10px; background: #10b981; display: inline-block;"></span>
+                                <h2 class="font-semibold text-xs sm:text-base truncate">မြန်မာ ဝတ္ထုဘာသာပြန်</h2>
+                            </div>
+                            <span id="outputCount" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-400 whitespace-nowrap shrink-0">0 စာလုံး • 0 ပိုဒ်</span>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="panel-action-bar">
+                            <button type="button" onclick="window.changeFontSize(-1)" class="px-2 py-1 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-700 text-xs font-bold transition whitespace-nowrap" title="စာလုံးသေးရန်">
+                                A-
+                            </button>
+                            <button type="button" onclick="window.changeFontSize(1)" class="px-2 py-1 rounded-lg bg-slate-200/60 dark:bg-slate-800 hover:bg-slate-700 text-xs font-bold transition whitespace-nowrap" title="စာလုံးကြီးရန်">
+                                A+
+                            </button>
+                            <button type="button" onclick="window.formatMyanmarTypography('translatedText')" style="background: rgba(20,184,166,0.18); color: #5eead4;" class="px-2 py-1 rounded-lg text-xs font-semibold transition whitespace-nowrap" title="မြန်မာဂဏန်း (၀-၉) နှင့် ပုဒ်ဖြတ်ပုဒ်ရပ် (၊ ။) အလိုအလျောက် ညှိရန်">
+                                ၁၂၃/ပုဒ်ဖြတ်
+                            </button>
+                            <button type="button" onclick="window.polishTranslatedTextWithAI()" style="background: rgba(168,85,247,0.2); color: #d8b4fe;" class="px-2 py-1 rounded-lg text-xs font-semibold transition whitespace-nowrap" title="AI ဖြင့် မြန်မာဝတ္ထုအရေးအသား ပိုမိုချောမွေ့လှပအောင် ပြန်ချောရန်">
+                                ✨ စာသားချောမည်
+                            </button>
+                            <button type="button" onclick="window.toggleHomeReplaceBar()" style="background: rgba(245,158,11,0.15); color: #fbbf24;" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 text-xs font-medium transition whitespace-nowrap" title="စကားလုံး ရှာဖွေအစားထိုးရန်">
+                                🔍 အစားထိုး
+                            </button>
+                            <button type="button" onclick="window.exportHomeTranslatedWord()" style="background: rgba(37,99,235,0.2); color: #93c5fd;" class="px-2 py-1 rounded-lg bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 text-xs font-semibold transition whitespace-nowrap" title="လက်ရှိဘာသာပြန်စာသားကို Microsoft Word (.doc) တိုက်ရိုက်ထုတ်ရန်">
+                                📄 .DOC
+                            </button>
+                            <button type="button" onclick="window.exportHomeTranslatedTxt()" style="background: rgba(16,185,129,0.18); color: #6ee7b7;" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition whitespace-nowrap" title="လက်ရှိဘာသာပြန်စာသားကို (.txt) တိုက်ရိုက်ထုတ်ရန်">
+                                ⬇ .TXT
+                            </button>
+                            <button type="button" onclick="window.copyText('translatedText', 'ဘာသာပြန်စာသားကို Copy ကူးပြီးပါပြီ')" style="background: #4f46e5; color: #fff; border: none;" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium flex items-center gap-1 shadow-sm transition active:scale-95 whitespace-nowrap">
+                                <span>Copy</span>
+                            </button>
+                            <button type="button" onclick="window.openSaveChapterModal()" style="background: #ff7a00; color: #fff; border: none;" class="px-2.5 py-1 rounded-lg bg-[#ff7a00] hover:bg-orange-500 text-white text-xs font-semibold flex items-center gap-1 shadow-md shadow-orange-500/20 transition active:scale-95 whitespace-nowrap" title="Shortcut: Ctrl + S">
+                                <span>Save</span>
+                            </button>
+                            <button type="button" onclick="window.clearText('translatedText')" style="background: rgba(244,63,94,0.15); color: #fb7185;" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-medium transition whitespace-nowrap ml-auto">
+                                <span>ဖျက်မည်</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible Find & Replace Bar for Translated Text -->
+                    <div id="homeReplaceBar" class="hidden mb-2.5 p-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 flex-wrap items-center gap-2">
+                        <input type="text" id="homeFindInput" placeholder="ရှာမည့်စာသား..." class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                        <input type="text" id="homeReplaceInput" placeholder="အစားထိုးမည့်စာသား..." class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                        <button type="button" onclick="window.runFindReplace('translatedText', 'homeFindInput', 'homeReplaceInput')" style="background: #ff7a00; color: #fff; border: none;" class="px-3 py-1.5 rounded-lg bg-[#ff7a00] text-white text-xs font-semibold">အားလုံးအစားထိုးမည်</button>
+                    </div>
+
+                    <textarea 
+                        id="translatedText" 
+                        oninput="window.updateCharCount(); window.saveWorkspaceDraft();"
+                        placeholder="Wunzinn နှင့် MM Xianxia မှ ဝါရင့်ဝတ္ထုဆရာများ၏ အရေးအသား၊ စကားပြောဟန်နှင့် စိတ်ခံစားချက်အပြည့်ဖြင့် သဘာဝကျကျ ဘာသာပြန်ထားသော စာသားများ ဒီနေရာတွင် ပေါ်လာပါမည်... ပြီးလျှင် Copy ကူးနိုင်သလို Save (သို့မဟုတ် Ctrl+S) နှိပ်၍ Library ထဲသို့ သိမ်းဆည်းနိုင်ပါသည်။"
+                        class="novel-textarea flex-1 w-full bg-transparent resize-none focus:outline-none text-base font-novel"
+                    ></textarea>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- ================= 2. SEARCH VIEW ================= -->
+        <main id="viewSearch" class="hidden flex-1 max-w-3xl w-full mx-auto p-4 sm:p-6 flex-col gap-4">
+            <div class="flex items-center gap-3 pb-2">
+                <button type="button" onclick="window.switchTab('home')" class="p-2 rounded-full hover:bg-slate-800 text-slate-200">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                </button>
+                <h2 class="text-xl font-bold text-white">ဝတ္ထုနှင့် အခန်းများ ရှာဖွေရန်</h2>
+            </div>
+            <div class="relative">
+                <svg class="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" style="top: 50%; transform: translateY(-50%); left: 16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    oninput="window.renderSearchResults()" 
+                    placeholder="ဝတ္ထုအမည်၊ အခန်းနံပါတ် သို့မဟုတ် စာသားဖြင့် ရှာဖွေပါ..." 
+                    style="padding-left: 3rem;"
+                    class="w-full pl-12 pr-4 py-3.5 rounded-2xl bg-[#18191c] border border-[#32353b] text-white focus:outline-none focus:border-[#ff7a00] text-sm"
+                >
+            </div>
+            <div id="searchResultsContainer" class="flex flex-col gap-3.5 mt-2"></div>
+        </main>
+
+        <!-- ================= 3. LIBRARY VIEW ================= -->
+        <main id="viewLibrary" class="hidden flex-1 max-w-2xl w-full mx-auto p-3.5 sm:p-6 flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-white/10">
+                <div class="flex items-center gap-4">
+                    <button type="button" onclick="window.switchTab('home')" class="text-white hover:text-orange-400 transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                    </button>
+                    <h2 class="text-xl sm:text-2xl font-bold text-white tracking-wide">အခန်းသစ်များ</h2>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="window.triggerSqlImport()" style="background: rgba(79,70,229,0.2); border: 1px solid rgba(99,102,241,0.4); color: #a5b4fc;" class="px-3 py-1.5 rounded-xl bg-indigo-600/20 border border-indigo-500/40 hover:bg-indigo-600/30 text-indigo-300 text-xs font-medium flex items-center gap-1.5 transition" title="SQL Database ဖိုင် ပြန်သွင်းရန်">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        <span>Import .SQL</span>
+                    </button>
+                    <button type="button" onclick="window.exportSqlFile()" style="background: rgba(5,150,105,0.2); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7;" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/30 text-emerald-300 text-xs font-medium flex items-center gap-1.5 transition" title="SQL Database ဖိုင်ထုတ်ယူရန်">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
+                        <span>Export .SQL</span>
+                    </button>
+                    <button type="button" onclick="window.openSaveChapterModal()" style="background: #ff7a00; color: #fff; border: none;" class="px-3 py-1.5 rounded-xl bg-[#ff7a00] hover:bg-orange-500 text-white text-xs font-semibold flex items-center gap-1 transition">
+                        <span>+ အခန်းသစ်ထည့်ရန်</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Novel Cards Container -->
+            <div id="libraryCardsContainer" class="flex flex-col gap-3.5 pb-6"></div>
+        </main>
+
+        <!-- ================= 4. HISTORY VIEW ================= -->
+        <main id="viewHistory" class="hidden flex-1 max-w-3xl w-full mx-auto p-4 sm:p-6 flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10">
+                <div class="flex items-center gap-3">
+                    <button type="button" onclick="window.switchTab('home')" class="p-2 rounded-full hover:bg-slate-800 text-slate-200">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                    </button>
+                    <div>
+                        <h2 class="text-xl font-bold text-white">သိမ်းဆည်းထားသော အခန်းမှတ်တမ်း</h2>
+                        <p class="text-xs text-slate-400">နောက်ဆုံး ဘာသာပြန်၍ သိမ်းဆည်းထားသော အခန်းများ အစဉ်လိုက်စာရင်း</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="window.triggerSqlImport()" style="background: #4f46e5; color: #fff; border: none;" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">
+                        Import .SQL
+                    </button>
+                    <button type="button" onclick="window.exportSqlFile()" style="background: #ff7a00; color: #fff; border: none;" class="px-3.5 py-2 rounded-xl bg-[#ff7a00] text-white text-xs font-semibold">
+                        Download backup.sql
+                    </button>
+                </div>
+            </div>
+            <div id="historyListContainer" class="flex flex-col gap-2.5"></div>
+        </main>
+
+        <!-- ================= 5. PROFILE VIEW ================= -->
+        <main id="viewProfile" class="hidden flex-1 max-w-2xl w-full mx-auto p-4 sm:p-6 flex-col gap-4">
+            <div class="glass-panel rounded-2xl p-5 sm:p-6 flex flex-col gap-5">
+                <!-- Translator Profile Header -->
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/60 pb-4">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-orange-500 to-amber-500 flex items-center justify-center text-white font-bold text-xl shadow-lg" style="background: linear-gradient(135deg, #ff7a00, #f59e0b); width: 56px; height: 56px;">
+                            <svg class="w-7 h-7" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                        </div>
+                        <div>
+                            <h2 id="profileDisplayName" class="text-lg font-bold text-white">MM Xianxia & Wunzinn Translator</h2>
+                            <p id="profileDisplayBio" class="text-xs text-amber-400 font-medium mt-0.5">ဝါရင့် သိုင်းနှင့် ကျင့်စဉ်ဝတ္ထု ဘာသာပြန်ဆရာ</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="window.toggleProfileEditBox()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium">
+                        ✎ ကလောင်အမည်ပြင်ရန်
+                    </button>
+                </div>
+
+                <!-- Collapsible Translator Pen Name Editor -->
+                <div id="profileEditBox" class="hidden p-3.5 rounded-xl bg-slate-900/90 border border-slate-700 flex-col gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">ကလောင်အမည် (Translator Name)</label>
+                            <input type="text" id="translatorNameInput" placeholder="ဥပမာ - ဆရာစုလန်" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">ဂုဏ်ပုဒ် / မိတ်ဆက် (Title / Bio)</label>
+                            <input type="text" id="translatorBioInput" placeholder="ဥပမာ - Xianxia & Xuanhuan ဘာသာပြန်သူ" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                        </div>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="window.toggleProfileEditBox()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">ပိတ်မည်</button>
+                        <button type="button" onclick="window.saveTranslatorProfile()" style="background: #ff7a00; color: #fff; border: none;" class="px-4 py-1.5 rounded-lg bg-[#ff7a00] text-white text-xs font-semibold">သိမ်းမည်</button>
+                    </div>
+                </div>
+
+                <!-- Translation Statistics -->
+                <div class="grid grid-cols-3 gap-3 text-center">
+                    <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700">
+                        <div id="statNovelsCount" class="text-xl sm:text-2xl font-bold text-[#ff7a00]" style="color: #ff7a00;">0</div>
+                        <div class="text-[11px] sm:text-xs text-slate-400 mt-1">စုစုပေါင်း ဝတ္ထုတွဲ</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700">
+                        <div id="statChaptersCount" class="text-xl sm:text-2xl font-bold text-emerald-400">0</div>
+                        <div class="text-[11px] sm:text-xs text-slate-400 mt-1">သိမ်းပြီးသော အခန်း</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700">
+                        <div id="statTotalWordsCount" class="text-xl sm:text-2xl font-bold text-amber-400">0</div>
+                        <div class="text-[11px] sm:text-xs text-slate-400 mt-1">စုစုပေါင်း စာလုံးရေ</div>
+                    </div>
+                </div>
+
+                <!-- COMPUTER MICROSOFT WORD (.DOC) DOWNLOAD CENTER IN PROFILE -->
+                <div class="p-4 rounded-2xl bg-slate-900/90 border border-blue-500/40 flex flex-col gap-3.5 shadow-lg">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold text-sm shrink-0" style="background: #2563eb;">
+                                W
+                            </div>
+                            <div>
+                                <h3 class="text-sm sm:text-base font-bold text-blue-400">Microsoft Word (.DOC) ထုတ်ယူရန်</h3>
+                                <p class="text-[11px] text-slate-400">စာအုပ်အမည်နှင့် Vol/Ch မပါဘဲ အခန်းနံပါတ်နှင့် စာသားသီးသန့် ထုတ်ပေးပါမည်</p>
+                            </div>
+                        </div>
+                        <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-semibold">MS Word Ready</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-300 font-medium mb-1">၁။ ဝတ္ထုတွဲ ရွေးချယ်ရန်</label>
+                            <select id="profileWordNovelSelect" onchange="window.syncWordExporterUI('profile')" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-300 font-medium mb-1">၂။ အခန်း (၁၅) ခန်းတွဲ / (၁) ခန်းချင်း အမြန်ရွေးရန်</label>
+                            <select id="profileWordBatchSelect" onchange="window.onSelectWordBatch('profile', this.value)" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-amber-400">
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Mode & Chapter Range Selector -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end bg-slate-950/70 p-3 rounded-xl border border-slate-800">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">ထုတ်ယူမည့် ပုံစံ</label>
+                            <div class="flex gap-1.5">
+                                <button type="button" onclick="window.setWordPresetMode('profile', 15)" style="background: rgba(37,99,235,0.25); border: 1px solid rgba(59,130,246,0.5); color: #93c5fd;" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold">
+                                    ၁၅ ခန်းတွဲ
+                                </button>
+                                <button type="button" onclick="window.setWordPresetMode('profile', 1)" style="background: rgba(245,158,11,0.2); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;" class="flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold">
+                                    ၁ ခန်းချင်း
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">စတင်မည့် အခန်းနံပါတ် (From)</label>
+                            <input type="number" id="profileWordStartCh" min="1" value="1" oninput="window.onChangeWordRangeInput('profile', 'start')" class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono">
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">ပြီးဆုံးမည့် အခန်းနံပါတ် (To)</label>
+                            <input type="number" id="profileWordEndCh" min="1" value="15" oninput="window.onChangeWordRangeInput('profile', 'end')" class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono">
+                        </div>
+                    </div>
+
+                    <!-- Preview & Download Trigger -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <span id="profileWordSelectionInfo" class="text-xs text-emerald-400 font-medium">အခန်း 1 မှ 15 အထိ ထုတ်ယူပါမည်</span>
+                        <button type="button" onclick="window.downloadWordDocument('profile')" style="background: linear-gradient(90deg, #2563eb, #4f46e5); color: #fff; border: none;" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-lg shadow-blue-600/25">
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                            <span>Microsoft Word (.doc) ဒေါင်းလုဒ်ဆွဲမည်</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Studio Preferences & Shortcuts -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <button type="button" onclick="window.openAdvancedNotesModal()" class="p-3.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-between text-left transition">
+                        <div>
+                            <div class="text-sm font-semibold text-amber-400">အဆင့်မြင့် ဝေါဟာရ မှတ်စု (Glossary)</div>
+                            <div class="text-xs text-slate-400 mt-0.5">၅၀၀ ပြည့်တိုင်း အော်တိုသိမ်းဆည်းစနစ်</div>
+                        </div>
+                        <span class="text-slate-400">→</span>
+                    </button>
+
+                    <button type="button" onclick="window.toggleModal('apiModal')" class="p-3.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-between text-left transition">
+                        <div>
+                            <div class="text-sm font-semibold text-orange-400">API Keys (၁၀ ခု) နှင့် AI Model</div>
+                            <div id="profileActiveModelLabel" class="text-xs text-slate-400 mt-0.5">gemini-2.5-pro</div>
+                        </div>
+                        <span class="text-slate-400">→</span>
+                    </button>
+
+                    <button type="button" onclick="window.openBypassHelperModal()" class="p-3.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-between text-left transition">
+                        <div>
+                            <div class="text-sm font-semibold text-sky-400">WuxiaSpot & FanMTL Proxy / Bookmarklet</div>
+                            <div class="text-xs text-slate-400 mt-0.5">Cloudflare ကျော်၍ ၁၀၀% စာသားထုတ်နည်း</div>
+                        </div>
+                        <span class="text-slate-400">→</span>
+                    </button>
+
+                    <button type="button" onclick="window.toggleTheme()" class="p-3.5 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-between text-left transition">
+                        <div>
+                            <div class="text-sm font-semibold text-indigo-400">Dark / Light Mode ပြောင်းရန်</div>
+                            <div class="text-xs text-slate-400 mt-0.5">မျက်စိသက်သာစေမည့် အရောင်စနစ်</div>
+                        </div>
+                        <span class="text-slate-400">◐</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ================= BOTTOM NAVIGATION BAR ================= -->
+    <nav class="bottom-nav-bar fixed bottom-0 left-0 right-0 z-40 px-2 pt-2 shadow-2xl">
+        <div class="max-w-xl mx-auto grid grid-cols-5 items-center text-center">
+            <button type="button" onclick="window.switchTab('home')" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 py-0.5 relative" style="background: transparent; border: none;">
+                <div id="navPill_home" class="nav-pill-active">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+                </div>
+                <span id="navLabel_home" class="text-[12px] nav-label-active">Home</span>
+            </button>
+
+            <button type="button" onclick="window.switchTab('search')" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 py-0.5 relative" style="background: transparent; border: none;">
+                <div id="navPill_search" class="nav-pill-inactive">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line></svg>
+                </div>
+                <span id="navLabel_search" class="text-[12px] nav-label-inactive">Search</span>
+            </button>
+
+            <button type="button" onclick="window.switchTab('library')" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 py-0.5 relative" style="background: transparent; border: none;">
+                <div id="navPill_library" class="nav-pill-inactive">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+                </div>
+                <span id="navLabel_library" class="text-[12px] nav-label-inactive">Library</span>
+            </button>
+
+            <button type="button" onclick="window.switchTab('history')" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 py-0.5 relative" style="background: transparent; border: none;">
+                <div id="navPill_history" class="nav-pill-inactive">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline><polyline points="12 7 12 12 15 15"></polyline></svg>
+                </div>
+                <span id="navLabel_history" class="text-[12px] nav-label-inactive">History</span>
+            </button>
+
+            <button type="button" onclick="window.switchTab('profile')" class="bottom-nav-btn flex flex-col items-center justify-center gap-1 py-0.5 relative" style="background: transparent; border: none;">
+                <div id="navPill_profile" class="nav-pill-inactive">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+                </div>
+                <span id="navLabel_profile" class="text-[12px] nav-label-inactive">Profile</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ================= MODALS ================= -->
+
+    <!-- CLOUDFLARE BYPASS & WUXIASPOT / FANMTL HELPER MODAL (PHONE + PC) -->
+    <div id="bypassHelperModal" onclick="if(event.target === this) window.toggleModal('bypassHelperModal')" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4" style="background: rgba(0,0,0,0.82);">
+        <div class="glass-panel bg-[#141518] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col p-4 sm:p-6 shadow-2xl border border-amber-500/40 text-white overflow-hidden">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
+                <div>
+                    <h3 class="font-bold text-base sm:text-lg text-amber-400">🛠 WuxiaSpot & FanMTL ၁၀၀% စာသားဆွဲထုတ်နည်း (Phone & PC)</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Cloudflare ပိတ်ဆို့မှု ရှိသည့်တိုင် ဖုန်းရော ကွန်ပျူတာပါ စာသားသီးသန့် ရယူနိုင်သော နည်းလမ်း ၃ မျိုး</p>
+                </div>
+                <button type="button" onclick="window.toggleModal('bypassHelperModal')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs shrink-0">
+                    ပိတ်မည် ✕
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
+                <!-- Method 1: Raw HTML / Full Page Text Cleaner -->
+                <div class="p-3.5 rounded-xl bg-slate-900/95 border border-emerald-500/35 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="font-bold text-emerald-400 text-sm">နည်းလမ်း (၁) — စာမျက်နှာ Text သို့မဟုတ် HTML ကို Paste ချ၍ သန့်စင်ထုတ်ယူခြင်း (အလွယ်ဆုံး)</h4>
+                    </div>
+                    <p class="text-slate-300 leading-relaxed">
+                        ဖုန်း/PC Browser ဖြင့် <code class="text-amber-300">wuxiaspot.com</code> သို့မဟုတ် <code class="text-amber-300">fanmtl.com</code> ကိုဖွင့်ပြီး <b>Select All → Copy</b> (သို့မဟုတ် HTML Source) ကူးလာ၍ အောက်အကွက်ထဲ ထည့်လိုက်ပါ။ ကြော်ငြာနှင့် Menu များအားလုံးကို အော်တိုဖယ်ရှားပြီး ဝတ္ထုစာသားသီးသန့် ထုတ်ပေးပါမည်။
+                    </p>
+                    <textarea id="rawHtmlPasteInput" rows="4" placeholder="WuxiaSpot / FanMTL မှ Copy ကူးလာသော စာသား သို့မဟုတ် HTML code ကို ဤနေရာတွင် Paste ချပါ..." class="w-full p-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-100 font-mono"></textarea>
+                    <div class="flex flex-wrap items-center justify-end gap-2">
+                        <button type="button" onclick="document.getElementById('rawHtmlPasteInput').value=''" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300">ရှင်းမည်</button>
+                        <button type="button" onclick="window.extractFromRawHtmlOrTextInput()" style="background: linear-gradient(90deg, #059669, #0d9488); color: #fff; border: none;" class="px-4 py-1.5 rounded-lg font-semibold">
+                            ✨ ဝတ္ထုစာသားသီးသန့် ထုတ်ယူမည်
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Method 2: 1-Tap Bookmarklet for Phone & Computer -->
+                <div class="p-3.5 rounded-xl bg-slate-900/95 border border-sky-500/35 space-y-2">
+                    <h4 class="font-bold text-sky-400 text-sm">နည်းလမ်း (၂) — 1-Tap Bookmarklet (ဖုန်း Chrome/Safari & PC အတွက် ၁၀၀% Cloudflare ကျော်နည်း)</h4>
+                    <p class="text-slate-300 leading-relaxed">
+                        အောက်ပါ Bookmarklet Code ကို Copy ကူးပြီး Browser Bookmark အသစ်တစ်ခု (အမည်: <b class="text-amber-300">GrabNovel</b>) အဖြစ် URL နေရာတွင် သိမ်းထားပါ။ <b>wuxiaspot.com / fanmtl.com</b> အခန်းဖွင့်ထားစဉ် Address Bar တွင် <b class="text-amber-300">GrabNovel</b> ဟုရိုက်နှိပ်လိုက်ရုံဖြင့် ဝတ္ထုစာသားသီးသန့်ကို Clipboard ထဲ ချက်ချင်းကူးပေးပါမည်။ ပြီးလျှင် ဤ App ထဲပြန်လာပြီး <b>📋 Paste</b> နှိပ်ရုံသာဖြစ်သည်။
+                    </p>
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="bookmarkletCodeInput" readonly class="flex-1 px-2.5 py-2 rounded-lg bg-slate-950 border border-slate-700 text-[11px] text-sky-300 font-mono">
+                        <button type="button" onclick="window.copyBookmarkletCode()" style="background: #0284c7; color: #fff; border: none;" class="px-3.5 py-2 rounded-lg text-xs font-semibold shrink-0">
+                            📋 Code ကူးမည်
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Method 3: Free Private Cloudflare Worker Proxy -->
+                <div class="p-3.5 rounded-xl bg-slate-900/95 border border-orange-500/35 space-y-2.5">
+                    <h4 class="font-bold text-orange-400 text-sm">နည်းလမ်း (၃) — ကိုယ်ပိုင် အခမဲ့ Cloudflare Worker Proxy (Link ထည့်ရုံဖြင့် ၁၀၀% Auto ဆွဲထုတ်ရန်)</h4>
+                    <p class="text-slate-300 leading-relaxed">
+                        အခမဲ့ <b class="text-amber-300">dash.cloudflare.com → Workers</b> တွင် Worker တစ်ခုဖန်တီးပြီး အောက်ပါ Code ထည့် Deploy လုပ်ကာ ရလာသော URL ကို ထည့်သိမ်းထားပါက <b>wuxiaspot.com</b> နှင့် <b>fanmtl.com</b> မှ တစ်ချက်နှိပ်ရုံဖြင့် အကန့်အသတ်မရှိ Auto ဆွဲထုတ်နိုင်ပါမည်။
+                    </p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <input type="url" id="customProxyUrlInput" placeholder="https://your-worker.workers.dev/?url=" class="flex-1 min-w-[200px] px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-mono">
+                        <button type="button" onclick="window.saveCustomProxyUrl()" style="background: #ff7a00; color: #fff; border: none;" class="px-3.5 py-2 rounded-lg text-xs font-semibold shrink-0">
+                            သိမ်းမည်
+                        </button>
+                        <button type="button" onclick="window.clearCustomProxyUrl()" class="px-2.5 py-2 rounded-lg bg-slate-800 text-rose-300 text-xs shrink-0">
+                            ဖြုတ်မည်
+                        </button>
+                    </div>
+                    <details class="rounded-lg bg-slate-950/90 border border-slate-800 p-2.5">
+                        <summary class="cursor-pointer text-amber-300 font-semibold">📄 Cloudflare Worker Code ကြည့်ရန် / Copy ကူးရန်</summary>
+                        <pre id="cfWorkerCodePre" class="mt-2 p-2 rounded bg-black/60 text-[11px] text-emerald-300 overflow-x-auto font-mono leading-relaxed">export default {
+  async fetch(request) {
+    const url = new URL(request.url).searchParams.get("url");
+    if (!url) return new Response("Missing ?url=", { status: 400 });
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Referer": new URL(url).origin + "/"
+      }
+    });
+    const html = await res.text();
+    return new Response(html, {
+      status: res.status,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Access-Control-Allow-Origin": "*"
+      }
+    });
+  }
+};</pre>
+                        <button type="button" onclick="window.copyCfWorkerCode()" class="mt-2 px-3 py-1.5 rounded-lg bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">
+                            📋 Worker Code ကူးမည်
+                        </button>
+                    </details>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI GLOSSARY REVIEW & CHECKBOX MODAL (WITH IGNORE LIST) -->
+    <!-- CUSTOM CHAPTER RANGE GLOSSARY SCANNER MODAL -->
+    <div id="batchGlossaryModal" onclick="if(event.target === this) window.toggleModal('batchGlossaryModal')" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4" style="background: rgba(0,0,0,0.82); z-index: 60;">
+        <div class="glass-panel bg-slate-900 rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col p-4 sm:p-5 shadow-2xl border border-purple-500/40 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-sm sm:text-base text-purple-300">📚 အခန်းစိတ်ကြိုက်ရွေး၍ ဝေါဟာရရှာမည်</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">မည်သည့်အခန်း ရှာပြီး/မရှာရသေး ကြည့်၍ စိတ်ကြိုက်ရွေးချယ်နိုင်ပါသည်</p>
+                </div>
+                <button type="button" onclick="window.toggleModal('batchGlossaryModal')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs shrink-0">
+                    ပိတ်မည် ✕
+                </button>
+            </div>
+
+            <!-- Live Stats Bar -->
+            <div id="batchGlossaryStatsBar" class="flex flex-wrap items-center gap-1.5 mb-3 text-[11px]"></div>
+
+            <!-- Custom Chapter Number Range Picker -->
+            <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 mb-2.5 flex flex-col gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-[11px] text-slate-300 font-semibold shrink-0">အခန်းနံပါတ်ဖြင့် ရွေးရန်:</span>
+                    <input type="number" id="batchGlosStartInput" placeholder="မှ (ဥပမာ 271)" class="w-24 sm:w-28 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono">
+                    <span class="text-xs text-slate-400">–</span>
+                    <input type="number" id="batchGlosEndInput" placeholder="အထိ (ဥပမာ 275)" class="w-24 sm:w-28 px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white font-mono">
+                    <button type="button" onclick="window.selectBatchGlossaryByRange()" style="background: rgba(168,85,247,0.25); border: 1px solid rgba(168,85,247,0.5); color: #f3e8ff;" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold shrink-0">
+                        ရွေးမည်
+                    </button>
+                </div>
+
+                <!-- Smart Quick-Select Buttons (Unscanned First) -->
+                <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-800/80">
+                    <button type="button" onclick="window.quickSelectBatchGlossary(5, true)" style="background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;" class="px-2 py-1 rounded-lg text-[11px] font-semibold">
+                        ⏳ မရှာရသေး ၅ ခန်း
+                    </button>
+                    <button type="button" onclick="window.quickSelectBatchGlossary(10, true)" style="background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;" class="px-2 py-1 rounded-lg text-[11px] font-semibold">
+                        ⏳ မရှာရသေး ၁၀ ခန်း
+                    </button>
+                    <button type="button" onclick="window.quickSelectBatchGlossary(15, true)" style="background: rgba(245,158,11,0.18); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;" class="px-2 py-1 rounded-lg text-[11px] font-semibold">
+                        ⏳ မရှာရသေး ၁၅ ခန်း
+                    </button>
+                    <button type="button" onclick="window.selectAllBatchGlossary(true)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-medium">
+                        ☑ အားလုံးရွေး
+                    </button>
+                    <button type="button" onclick="window.selectAllBatchGlossary(false)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium">
+                        ☐ ဖြုတ်မည်
+                    </button>
+                    <button type="button" onclick="window.clearGlossaryScannedHistory()" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-medium sm:ml-auto" title="ရှာပြီးမှတ်တမ်းအားလုံးကို ပြန်ရှင်းရန်">
+                        🔄 ရှာပြီးမှတ်တမ်းရှင်း
+                    </button>
+                </div>
+            </div>
+
+            <!-- Interactive Chapter Checklist -->
+            <div id="batchGlossaryChapterList" class="flex-1 min-h-0 overflow-y-auto flex flex-col gap-1.5 pr-1 max-h-[38vh]"></div>
+
+            <!-- Live Selected Preview + Start Button -->
+            <div class="mt-3 pt-3 border-t border-slate-800 flex flex-col gap-2">
+                <div id="batchGlossarySelectedSummary" class="text-[11px] text-purple-200 bg-purple-500/10 border border-purple-500/30 rounded-xl px-3 py-2 leading-relaxed">
+                    ရွေးချယ်ထားသော အခန်းမရှိသေးပါ
+                </div>
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="window.toggleModal('batchGlossaryModal')" class="px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-medium">
+                        ပိတ်မည်
+                    </button>
+                    <button type="button" id="startBatchGlossaryScanBtn" onclick="window.runSelectedBatchGlossaryScan()" style="background: linear-gradient(90deg, #9333ea, #6366f1); color: #fff; border: none;" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-md transition active:scale-95">
+                        🔍 ရွေးထားသော အခန်းများ ဝေါဟာရရှာမည်
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="glossaryReviewModal" onclick="if(event.target === this) window.toggleModal('glossaryReviewModal')" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4" style="background: rgba(0,0,0,0.84); z-index: 60;">
+        <div class="glass-panel bg-[#141518] rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col p-4 sm:p-6 shadow-2xl border border-purple-500/40 text-white overflow-hidden">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-bold text-base sm:text-lg text-purple-300 truncate">🔍 ဝေါဟာရအသစ်များ စစ်ဆေးရွေးချယ်ရန် (Review)</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Note ထဲထည့်လိုသည်များကိုသာ အမှန်ခြစ်၍ ပြင်ဆင်နိုင်ပြီး မလိုအပ်သော စာလုံးများကို "🚫 မပြနဲ့" နှိပ်၍ ပိတ်ထားနိုင်ပါသည်</p>
+                </div>
+                <button type="button" onclick="window.toggleModal('glossaryReviewModal')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs shrink-0">
+                    ပိတ်မည် ✕
+                </button>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2 border-b border-slate-800/80 shrink-0">
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="window.toggleAllReviewTerms(true)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold">☑ အားလုံးရွေး</button>
+                    <button type="button" onclick="window.toggleAllReviewTerms(false)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold">☐ အားလုံးဖြုတ်</button>
+                </div>
+                <span id="reviewModalSelectedCount" class="text-xs font-bold text-amber-300">ရွေးထားသည်: 0 ခု</span>
+            </div>
+
+            <div id="glossaryReviewListContainer" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1"></div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-4 pt-3 border-t border-slate-800 shrink-0">
+                <button type="button" onclick="window.toggleModal('glossaryReviewModal')" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium">
+                    မထည့်တော့ပါ
+                </button>
+                <button type="button" id="confirmAddReviewedTermsBtn" onclick="window.confirmAddReviewedGlossaryTerms()" style="background: linear-gradient(90deg, #9333ea, #f59e0b); color: #fff; border: none;" class="px-5 py-2.5 rounded-xl text-white font-semibold text-xs sm:text-sm shadow-lg">
+                    ✓ ရွေးထားသည်များကို Note ထဲထည့်မည်
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WORD DOCUMENT EXPORT MODAL -->
+    <div id="wordExportModal" onclick="if(event.target === this) window.toggleModal('wordExportModal')" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4" style="background: rgba(0,0,0,0.82);">
+        <div class="glass-panel bg-[#18191c] rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-blue-500/40 text-white">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm" style="background: #2563eb;">W</div>
+                    <div>
+                        <h3 class="font-bold text-base text-blue-400">Microsoft Word (.DOC) ထုတ်ယူရန်</h3>
+                        <p class="text-[11px] text-slate-400">စာအုပ်အမည်နှင့် Vol/Ch မပါဘဲ အခန်းနံပါတ်နှင့် စာသားသီးသန့် ထုတ်ပေးပါမည်</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.toggleModal('wordExportModal')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs">
+                    ပိတ်မည် ✕
+                </button>
+            </div>
+
+            <div class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-300">၁။ ဝတ္ထုတွဲ ရွေးချယ်ရန်</label>
+                    <select id="modalWordNovelSelect" onchange="window.syncWordExporterUI('modal')" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white">
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-300">၂။ အခန်း (၁၅) ခန်းတွဲ / (၁) ခန်းချင်း ရွေးချယ်ရန်</label>
+                    <select id="modalWordBatchSelect" onchange="window.onSelectWordBatch('modal', this.value)" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-amber-400">
+                    </select>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs text-slate-300 font-medium">၃။ အခန်းအရေအတွက် သတ်မှတ်ရန်</span>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="window.setWordPresetMode('modal', 15)" style="background: rgba(37,99,235,0.25); border: 1px solid rgba(59,130,246,0.5); color: #93c5fd;" class="px-2.5 py-1 rounded-lg text-xs font-semibold">
+                                ၁၅ ခန်းတွဲ (15 Ch)
+                            </button>
+                            <button type="button" onclick="window.setWordPresetMode('modal', 1)" style="background: rgba(245,158,11,0.2); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;" class="px-2.5 py-1 rounded-lg text-xs font-semibold">
+                                ၁ ခန်းချင်း (1 Ch)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">စတင်မည့် အခန်းနံပါတ် (From)</label>
+                            <input type="number" id="modalWordStartCh" min="1" value="1" oninput="window.onChangeWordRangeInput('modal', 'start')" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">ပြီးဆုံးမည့် အခန်းနံပါတ် (To)</label>
+                            <input type="number" id="modalWordEndCh" min="1" value="15" oninput="window.onChangeWordRangeInput('modal', 'end')" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white font-mono">
+                        </div>
+                    </div>
+                    <div id="modalWordSelectionInfo" class="text-xs text-emerald-400 font-medium pt-0.5">အခန်း 1 မှ 15 အထိ ထုတ်ယူပါမည်</div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 mt-5 pt-3 border-t border-slate-800">
+                <button type="button" onclick="window.toggleModal('wordExportModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">ပိတ်မည်</button>
+                <button type="button" onclick="window.downloadWordDocument('modal')" style="background: linear-gradient(90deg, #2563eb, #4f46e5); color: #fff; border: none;" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-blue-600/25">
+                    📄 Microsoft Word (.doc) ထုတ်မည်
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- A. SAVE TO SQL LIBRARY MODAL -->
+    <div id="saveChapterModal" onclick="if(event.target === this) window.toggleModal('saveChapterModal')" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4" style="background: rgba(0,0,0,0.75);">
+        <div class="glass-panel bg-[#18191c] rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-700 text-white">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                <h3 class="font-bold text-base sm:text-lg text-[#ff7a00]" style="color: #ff7a00;">SQL Library ထဲသို့ ဝတ္ထုအခန်း သိမ်းဆည်းရန်</h3>
+                <button type="button" onclick="window.toggleModal('saveChapterModal')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs">
+                    ပိတ်မည် ✕
+                </button>
+            </div>
+
+            <div class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-300">လက်ရှိဝတ္ထုတွဲ ရွေးချယ်ရန် (သို့မဟုတ် အသစ်ရိုက်ထည့်ပါ)</label>
+                    <select id="existingNovelSelect" onchange="window.onSelectExistingNovel(this.value)" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white mb-2">
+                        <option value="">-- ဝတ္ထုအသစ် သို့မဟုတ် လက်ရှိဝတ္ထု ရွေးပါ --</option>
+                    </select>
+                    <input type="text" id="saveNovelTitle" placeholder="ဝတ္ထုအမည် (ဥပမာ - အလင်းမှ ပျောက်ဆုံးသူ)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-[#ff7a00]">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-300">အခန်းနံပါတ် (Chapter)</label>
+                        <input type="text" id="saveChapterLabel" placeholder="ဥပမာ - အခန်း (၁)" class="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm text-amber-400 focus:outline-none focus:border-[#ff7a00]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium mb-1 text-slate-300">မျက်နှာဖုံးပုံ (အော်တို ဖိုင်ဆိုဒ်ချုံ့ပေးမည်)</label>
+                        <input type="file" accept="image/*" onchange="window.handleCoverUpload(event)" class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-amber-400">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-300">သိမ်းဆည်းမည့် ဝတ္ထုစာသား (ပြင်ဆင်နိုင်သည်)</label>
+                    <textarea id="saveChapterContent" rows="5" class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-sm font-novel text-slate-100 focus:outline-none focus:border-[#ff7a00]"></textarea>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 mt-5 pt-3 border-t border-slate-800">
+                <button type="button" onclick="window.toggleModal('saveChapterModal')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">မသိမ်းတော့ပါ</button>
+                <button type="button" onclick="window.confirmSaveToLibrary()" style="background: #ff7a00; color: #fff; border: none;" class="px-5 py-2 rounded-xl bg-[#ff7a00] hover:bg-orange-500 text-white font-semibold text-sm shadow-lg shadow-orange-500/25">
+                    SQL Database သို့ သိမ်းမည် (Save)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- A2. FULL CHAPTER LIST MODAL -->
+    <div id="novelChaptersListModal" onclick="if(event.target === this) window.toggleModal('novelChaptersListModal')" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5" style="background: rgba(0,0,0,0.82);">
+        <div class="glass-panel bg-[#141518] rounded-2xl max-w-2xl w-full max-h-[86vh] flex flex-col p-4 sm:p-6 shadow-2xl border border-slate-700 text-white overflow-hidden" style="max-height: 86vh;">
+
+            <div class="flex flex-col gap-3 pb-3 mb-3 border-b border-slate-800">
+                <div class="flex items-start justify-between gap-2 min-w-0">
+                    <div class="flex items-center gap-3 min-w-0 flex-1">
+                        <img id="chapterListModalCover" src="" alt="Cover" class="w-12 h-16 object-cover rounded-lg border border-slate-700 shrink-0" style="width: 48px; height: 64px; object-fit: cover;">
+                        <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <h3 id="chapterListModalTitle" class="font-bold text-base sm:text-lg text-white truncate max-w-full">ဝတ္ထုအမည်</h3>
+                                <button type="button" onclick="window.toggleEditNovelMetaBox()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-400 text-[11px] shrink-0 whitespace-nowrap" title="ဝတ္ထုအမည်နှင့် ပုံ ပြင်ဆင်ရန်">✎ ပြင်ရန်</button>
+                            </div>
+                            <p id="chapterListModalCount" class="text-xs text-[#ff7a00] font-medium mt-0.5 truncate">စုစုပေါင်း 0 ခန်း</p>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="window.toggleModal('novelChaptersListModal')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium shrink-0 whitespace-nowrap">
+                        ပိတ်မည် ✕
+                    </button>
+                </div>
+
+                <div class="panel-action-bar w-full">
+                    <button type="button" onclick="window.toggleChapterListSortOrder()" class="flex-1 px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-medium text-center whitespace-nowrap" title="အခန်း အသစ်/အဟောင်း အစဉ်လိုက်ပြောင်းရန်">
+                        ⇅ အသစ်/အဟောင်း
+                    </button>
+                    <button type="button" onclick="window.openWordExportModal(activeChapterListNovelId)" style="background: rgba(37,99,235,0.2); border: 1px solid rgba(59,130,246,0.45); color: #93c5fd;" class="flex-1 px-2 py-2 rounded-xl text-xs font-semibold text-center whitespace-nowrap" title="Computer Microsoft Word (.doc) ထုတ်ရန်">
+                        📄 Word (.DOC)
+                    </button>
+                    <button type="button" onclick="window.exportNovelAsTxt()" style="background: rgba(5,150,105,0.2); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7;" class="flex-1 px-2 py-2 rounded-xl bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/30 text-emerald-300 text-xs font-medium text-center whitespace-nowrap" title="ဝတ္ထုတစ်အုပ်လုံး .txt ထုတ်ယူရန်">
+                        ⬇ .TXT
+                    </button>
+                    <button type="button" onclick="window.openSaveModalForCurrentNovel()" style="background: #ff7a00; color: #fff; border: none;" class="flex-1 px-2.5 py-2 rounded-xl bg-[#ff7a00] hover:bg-orange-500 text-white text-xs font-semibold text-center whitespace-nowrap shadow-md shadow-orange-500/20">
+                        + အခန်းသစ်
+                    </button>
+                </div>
+            </div>
+
+            <!-- Collapsible Edit Novel Title & Cover Box -->
+            <div id="editNovelMetaBox" class="hidden mb-3 p-3 rounded-xl bg-slate-900/90 border border-slate-700 flex-col gap-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">ဝတ္ထုအမည် ပြင်ဆင်ရန်</label>
+                        <input type="text" id="editNovelTitleInput" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">မျက်နှာဖုံးပုံ URL (သို့) ပုံအသစ်တင်ရန် (အော်တိုချုံ့ပေးမည်)</label>
+                        <input type="text" id="editNovelCoverUrlInput" placeholder="https://..." class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white mb-1">
+                        <input type="file" accept="image/*" onchange="window.handleEditNovelCoverFile(event)" class="w-full text-[11px] text-slate-400">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="window.toggleEditNovelMetaBox()" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs">ပယ်ဖျက်</button>
+                    <button type="button" onclick="window.saveEditedNovelMeta()" style="background: #ff7a00; color: #fff; border: none;" class="px-3.5 py-1 rounded-lg bg-[#ff7a00] text-white text-xs font-semibold">သိမ်းမည်</button>
+                </div>
+            </div>
+
+            <div id="novelChaptersListItems" class="flex-1 overflow-y-auto flex flex-col gap-2 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- B. CHAPTER READER / COPY / EDIT / SAVE MODAL -->
+    <div id="chapterEditorModal" onclick="if(event.target === this) window.toggleModal('chapterEditorModal')" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5" style="background: rgba(0,0,0,0.82);">
+        <div class="glass-panel bg-[#141518] rounded-2xl max-w-3xl w-full h-[88vh] flex flex-col p-4 sm:p-6 shadow-2xl border border-slate-700 text-white" style="height: 88vh;">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+                <div class="min-w-0">
+                    <h3 id="modalNovelTitle" onclick="window.openChapterListFromReader()" class="font-bold text-base sm:text-lg text-white truncate cursor-pointer hover:text-[#ff7a00] transition" title="အခန်းစာရင်းအားလုံး ကြည့်ရန်">ဝတ္ထုအမည်</h3>
+                    <input type="text" id="modalChapterLabelInput" class="mt-1 px-2.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-xs font-semibold text-[#ff7a00] focus:outline-none focus:border-[#ff7a00]">
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 ml-auto">
+                    <button type="button" onclick="window.toggleReaderPaperMode()" class="px-2 py-1.5 rounded-lg bg-amber-900/40 hover:bg-amber-800/50 text-amber-200 text-xs font-semibold" title="မျက်စိသက်သာစေမည့် Sepia စာရွက်ဝါရောင် ပြောင်းရန်">📜 Sepia</button>
+                    <button type="button" onclick="window.changeFontSize(-1)" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold" title="စာလုံးသေးရန်">A-</button>
+                    <button type="button" onclick="window.changeFontSize(1)" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold" title="စာလုံးကြီးရန်">A+</button>
+                    <button type="button" onclick="window.enableModalEditing(); window.formatMyanmarTypography('modalChapterContentTextarea');" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-semibold" title="မြန်မာဂဏန်းနှင့် ပုဒ်ဖြတ်ပုဒ်ရပ် ညှိရန်">၁၂၃</button>
+                    <button type="button" onclick="window.toggleModalReplaceBar()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-medium" title="စကားလုံး ရှာဖွေအစားထိုးရန်">🔍</button>
+                    <button type="button" onclick="window.copyModalChapterText()" style="background: #4f46e5; color: #fff; border: none;" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1 shadow">
+                        <span>Copy</span>
+                    </button>
+                    <button type="button" id="modalEditToggleBtn" onclick="window.enableModalEditing()" style="background: rgba(245,158,11,0.2); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d;" class="px-3 py-2 rounded-xl bg-amber-500/20 border border-amber-500/40 hover:bg-amber-500/30 text-amber-300 text-xs font-semibold flex items-center gap-1">
+                        <span>Edit</span>
+                    </button>
+                    <button type="button" onclick="window.saveEditedChapter()" style="background: #059669; color: #fff; border: none;" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1 shadow">
+                        <span>Save</span>
+                    </button>
+                    <button type="button" onclick="window.deleteCurrentModalChapter()" style="background: rgba(244,63,94,0.15); color: #fb7185;" class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 text-xs font-bold" title="ဤအခန်းကို ဖျက်မည်">
+                        ✕
+                    </button>
+                    <button type="button" onclick="window.toggleModal('chapterEditorModal')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
+                        ပိတ်မည်
+                    </button>
+                </div>
+            </div>
+
+            <!-- Collapsible Find & Replace Bar inside Reader Modal -->
+            <div id="modalReplaceBar" class="hidden mb-2.5 p-2.5 rounded-xl bg-slate-900 border border-slate-700 flex-wrap items-center gap-2">
+                <input type="text" id="modalFindInput" placeholder="ရှာမည့်စာသား..." class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                <input type="text" id="modalReplaceInput" placeholder="အစားထိုးမည့်စာသား..." class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                <button type="button" onclick="window.runFindReplace('modalChapterContentTextarea', 'modalFindInput', 'modalReplaceInput')" style="background: #ff7a00; color: #fff; border: none;" class="px-3 py-1.5 rounded-lg bg-[#ff7a00] text-white text-xs font-semibold">အစားထိုးမည်</button>
+            </div>
+
+            <!-- Editable / Readable Content Area -->
+            <textarea 
+                id="modalChapterContentTextarea" 
+                readonly
+                oninput="document.getElementById('modalCharCount').textContent = this.value.length.toLocaleString() + ' စာလုံး'"
+                class="novel-textarea flex-1 w-full p-4 rounded-xl bg-[#0e1013] border border-slate-800 text-slate-100 text-base font-novel resize-none focus:outline-none focus:border-[#ff7a00]"
+            ></textarea>
+
+            <!-- Enhanced Bottom Action Bar inside Chapter Reader Modal -->
+            <div class="pt-3 mt-2 border-t border-slate-800 flex flex-col gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" id="prevChapterBtn" onclick="window.navigateModalChapter('prev')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-40" title="Shortcut: Left Arrow">
+                        <span>← ရှေ့အခန်း</span>
+                    </button>
+
+                    <div class="flex flex-wrap items-center justify-center gap-1.5">
+                        <button type="button" onclick="window.openChapterListFromReader()" style="background: rgba(255,122,0,0.15); border: 1px solid rgba(255,122,0,0.4); color: #ff7a00;" class="px-3.5 py-2 rounded-xl bg-[#ff7a00]/15 border border-[#ff7a00]/40 hover:bg-[#ff7a00]/25 text-[#ff7a00] text-xs font-semibold flex items-center gap-1.5 transition">
+                            <span>☰ အခန်းစာရင်း</span>
+                            <span id="modalChapterPositionBadge" class="text-[11px] text-slate-300"></span>
+                        </button>
+                        <button type="button" onclick="window.sendModalChapterToHome()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-indigo-300 text-xs font-semibold flex items-center gap-1 transition" title="Home ဘာသာပြန်အကွက်ထဲသို့ ပို့ရန်">
+                            <span>⇄ Home ပို့မည်</span>
+                        </button>
+                        <button type="button" onclick="window.exportSingleModalChapterWord()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 text-xs font-semibold flex items-center gap-1 transition" title="ဤအခန်းကို Microsoft Word (.doc) ဖိုင်ထုတ်ရန်">
+                            <span>📄 .DOC</span>
+                        </button>
+                        <button type="button" onclick="window.exportSingleModalChapterTxt()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold flex items-center gap-1 transition" title="ဤအခန်းကို .txt ဖိုင်ထုတ်ရန်">
+                            <span>⬇ .TXT</span>
+                        </button>
+                    </div>
+
+                    <button type="button" id="nextChapterBtn" onclick="window.navigateModalChapter('next')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-40" title="Shortcut: Right Arrow">
+                        <span>နောက်အခန်း →</span>
+                    </button>
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-400">
+                    <span id="modalEditStatusHint">ဖတ်ရှုနေသည့်ပုံစံ (ပြင်ဆင်လိုပါက Edit ခလုတ်ကိုနှိပ်ပြီး Save လုပ်ပါ)</span>
+                    <span id="modalCharCount">0 စာလုံး</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- C. CUSTOM CONFIRMATION MODAL -->
+    <div id="confirmActionModal" onclick="if(event.target === this) window.closeConfirmModal()" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4" style="background: rgba(0,0,0,0.8);">
+        <div class="glass-panel bg-[#18191c] rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-700 text-white">
+            <h4 class="font-bold text-base text-rose-400 mb-2">အတည်ပြုပေးပါ</h4>
+            <p id="confirmModalMessage" class="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5">ဤအရာကို ဖျက်ပစ်ရန် သေချာပါသလား?</p>
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="window.closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium">
+                    မဖျက်တော့ပါ
+                </button>
+                <button type="button" id="confirmModalYesBtn" style="background: #e11d48; color: #fff; border: none;" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-lg">
+                    သေချာသည်၊ ဖျက်မည်
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. ADVANCED USER NOTE / MULTI-NOVEL GLOSSARY STUDIO MODAL (WITH 500-TERM AUTO-ARCHIVE) -->
+    <div id="notesModal" onclick="if(event.target === this) window.toggleModal('notesModal')" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4" style="background: rgba(0,0,0,0.78);">
+        <div class="glass-panel bg-[#141518] rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col p-4 sm:p-6 shadow-2xl border border-amber-500/35 text-white overflow-hidden">
+            
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800 shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 font-bold shrink-0">📘</span>
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-base sm:text-lg text-amber-400 truncate">အဆင့်မြင့် ဝေါဟာရ နှင့် မှတ်စုစနစ် (Glossary Studio)</h3>
+                        <p class="text-[11px] text-slate-400 truncate">ဝေါဟာရ (၅၀၀) ပြည့်တိုင်း အော်တိုသိမ်းဆည်းပြီး Note ထဲမှ ရှင်းလင်းပေးမည် (AI ဘာသာပြန်ရာတွင် ဆက်လက်အလုပ်လုပ်မည်)</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.toggleModal('notesModal')" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs shrink-0">
+                    ပိတ်မည် ✕
+                </button>
+            </div>
+
+            <!-- Scrollable Modal Body -->
+            <div class="flex-1 overflow-y-auto space-y-3 pr-1">
+
+                <!-- DEDICATED USER CUSTOM ROOT-WORD RULES PANEL (e.g. wu = သိုင်း) -->
+                <div id="customRootRulesPanel" class="p-3 rounded-xl bg-purple-950/35 border border-purple-500/45 flex flex-col gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs sm:text-sm font-bold text-purple-300 flex items-center gap-1.5">
+                                <span>⚡ ကိုယ်ပိုင် Root-Word ဘာသာပြန်စည်းမျဉ်း</span>
+                                <span id="customRootRulesCountBadge" class="px-2 py-0.5 rounded-full bg-purple-500/25 border border-purple-400/40 text-purple-200 text-[10px] font-bold">0 ခု</span>
+                            </div>
+                            <p class="text-[11px] text-slate-300 mt-0.5">
+                                ဥပမာ <code class="text-amber-300">wu = သိုင်း</code> သတ်မှတ်ထားပါက <code class="text-amber-300">wu</code> ပါသော စာသား/ဝေါဟာရမှန်သမျှကို AI က <b class="text-emerald-300">သိုင်း</b> ဖြင့် အမြဲဘာသာပြန်ပေးပါမည်
+                            </p>
+                        </div>
+                        <button type="button" onclick="window.clearAllCustomRootRules()" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px] font-semibold shrink-0">
+                            🗑 ရှင်းမည်
+                        </button>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <input type="text" id="customRootSourceInput" placeholder="ပါဝင်မည့်စာလုံး (ဥပမာ wu)" class="flex-1 min-w-[115px] px-2.5 py-1.5 rounded-lg bg-slate-950 border border-purple-500/40 text-xs text-white font-mono">
+                        <span class="text-amber-400 font-bold text-xs">➔</span>
+                        <input type="text" id="customRootTargetInput" placeholder="ပြန်ရမည့် မြန်မာစာသား (ဥပမာ သိုင်း)" class="flex-1 min-w-[130px] px-2.5 py-1.5 rounded-lg bg-slate-950 border border-purple-500/40 text-xs text-emerald-300 font-novel">
+                        <button type="button" onclick="window.addCustomRootRule()" style="background: linear-gradient(90deg, #9333ea, #7c3aed); color: #fff; border: none;" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold shrink-0">
+                            + စည်းမျဉ်းထည့်မည်
+                        </button>
+                    </div>
+
+                    <div id="customRootRulesListContainer" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto pt-0.5"></div>
+                </div>
+
+                <!-- 500-LIMIT AUTO-ARCHIVE STATUS & ARCHIVE VAULT VIEWER BANNER -->
+                <div class="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/35 flex flex-col gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span id="noteActive500StatusBadge" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
+                                လက်ရှိ Note: 0 / 500 ခု
+                            </span>
+                            <span id="noteArchivedCountBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+                                📦 သိမ်းပြီးသား (AI အသုံးပြုနေ): 0 ခု
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="window.manualArchiveCurrentNotesNow()" style="background: rgba(16,185,129,0.22); border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7;" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold" title="လက်ရှိ Note ထဲမှ ဝေါဟာရများကို ချက်ချင်းသိမ်းပြီး Note အကွက်ကို ရှင်းလင်းမည်">
+                                📥 ယခုသိမ်း၍ Note ရှင်းမည်
+                            </button>
+                            <button type="button" onclick="window.toggleArchivedGlossaryViewer()" id="toggleArchiveViewerBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold">
+                                👁 သိမ်းပြီးသားကြည့်ရန်
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible Archived Terms Vault Box -->
+                    <div id="archivedGlossaryVaultBox" class="hidden pt-2 border-t border-emerald-500/25 flex-col gap-2">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <span class="text-[11px] text-emerald-300 font-semibold">
+                                ✓ သိမ်းဆည်းပြီးသား ဝေါဟာရများ (Note စာရင်းထဲ မရှိတော့သော်လည်း ဘာသာပြန်တိုင်းနှင့် AI ဝေါဟာရရှာတိုင်း အလိုအလျောက် စစ်ဆေးအသုံးပြုနေပါသည်)
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="window.exportArchivedGlossaryTxt()" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[11px] font-semibold">⬇ Archive .TXT</button>
+                                <button type="button" onclick="window.clearActiveProfileArchive()" class="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[11px] font-semibold">🗑 Archive ဖျက်မည်</button>
+                            </div>
+                        </div>
+                        <textarea id="archivedGlossaryReadonlyPreview" rows="4" readonly class="w-full p-2.5 rounded-lg bg-slate-950/90 border border-slate-800 text-xs font-novel text-emerald-200 leading-relaxed resize-none" placeholder="၅၀၀ ပြည့်၍ သိမ်းဆည်းလိုက်သော ဝေါဟာရများ ဤနေရာတွင် စုစည်းသိမ်းဆည်းထားပါမည်..."></textarea>
+                    </div>
+
+                    <!-- Ignore List Bar inside Notes Modal -->
+                    <div class="pt-2 border-t border-emerald-500/20 flex flex-col gap-2">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span id="ignoreListCountBadge" class="text-[11px] font-semibold text-rose-300">🚫 Ignore List (ထပ်မရှာစေလိုသော စာလုံးများ): 0 ခု</span>
+                            <button type="button" onclick="window.toggleIgnoreListPanel()" id="toggleIgnoreListBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 text-[11px] font-semibold">
+                                ▾ Ignore List ကြည့်/ပြင်ရန်
+                            </button>
+                        </div>
+                        <div id="ignoreListManagerBox" class="hidden flex-col gap-2 p-2.5 rounded-xl bg-slate-950/85 border border-rose-500/30">
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="newIgnoreWordInput" placeholder="ထပ်မရှာစေလိုသော စာလုံး (ဥပမာ Elder, Host, Ding)" class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                                <button type="button" onclick="window.addWordToIgnoreListFromInput()" style="background: rgba(244,63,94,0.22); border: 1px solid rgba(244,63,94,0.45); color: #fda4af;" class="px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">+ ပိတ်မည်</button>
+                                <button type="button" onclick="window.clearAllIgnoreList()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-[11px] shrink-0">ရှင်း</button>
+                            </div>
+                            <div id="ignoreListChipsContainer" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 1. Multi-Novel Note Profile Switcher + Tone Preset -->
+                <div class="p-3 rounded-xl bg-slate-900/95 border border-slate-800 flex flex-col gap-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5 flex-1 min-w-0 w-full sm:w-auto">
+                            <span class="text-xs text-amber-300 font-semibold shrink-0">📚 Note အတွဲ:</span>
+                            <select id="noteProfileSelect" onchange="window.switchActiveNoteProfile(this.value)" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white font-semibold">
+                            </select>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="window.toggleNewNoteProfileBox()" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold">
+                                + ဝတ္ထု Note အသစ်
+                            </button>
+                            <button type="button" id="deleteNoteProfileBtn" onclick="window.deleteActiveNoteProfile()" class="hidden px-2 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-semibold" title="လက်ရှိ ဝတ္ထု Note တွဲကို ဖျက်ရန်">
+                                🗑
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Collapsible New Profile Creator -->
+                    <div id="newNoteProfileBox" class="hidden flex-wrap items-center gap-2 pt-2 border-t border-slate-800">
+                        <input type="text" id="newNoteProfileNameInput" placeholder="ဝတ္ထုအမည် (ဥပမာ - One-Click Training System)" class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                        <button type="button" onclick="window.createNewNoteProfile()" style="background: #f59e0b; color: #fff; border: none;" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold">ဖန်တီးမည်</button>
+                        <button type="button" onclick="window.toggleNewNoteProfileBox()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs">ပယ်ဖျက်</button>
+                    </div>
+
+                    <!-- Pronoun & Tone Instruction Preset -->
+                    <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-800/80">
+                        <span class="text-[11px] text-slate-400 shrink-0">🎭 ဇာတ်လိုက် နာမ်စား/ဟန်:</span>
+                        <select id="noteTonePresetSelect" onchange="window.saveNoteTonePreset(this.value)" class="flex-1 min-w-0 w-full sm:w-auto px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-[11px] text-emerald-300">
+                            <option value="">ပုံမှန် (Wunzinn & MM Xianxia ဝတ္ထုဟန်)</option>
+                            <option value="MC speaks using 'ကျွန်တော်' (polite/calm) and refers to enemies as 'မင်း/ခင်ဗျား'.">အေးဆေးတည်ငြိမ်ဟန် (MC = ကျွန်တော်၊ ရန်သူ = မင်း/ခင်ဗျား)</option>
+                            <option value="MC speaks arrogantly/dominantly using 'ငါ' and refers to others as 'မင်း/ကောင်လေး'.">မာနကြီး ရက်စက်ဟန် (MC = ငါ၊ အခြားသူ = မင်း/ကောင်လေး)</option>
+                            <option value="Ancient archaic Xianxia master tone using 'ဒီသခင် / ငါကိုယ်တော်' and 'ဂျူနီယာ / မင်း'.">ရှေးဟောင်းသိုင်းဆရာသခင်ဟန် (ဒီသခင် / ဂျူနီယာ)</option>
+                            <option value="Modern Urban System tone with punchy, humorous, and lively Burmese dialogue.">ခေတ်သစ် System ဟာသနှင့် သွက်လက်သော စကားပြောဟန်</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 2. Smart Quick-Add Term Pair with Category Tag -->
+                <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-col gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <select id="quickTermCategory" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-amber-300 font-semibold shrink-0">
+                            <option value="ကျင့်စဉ်">⚡ ကျင့်စဉ်</option>
+                            <option value="ဇာတ်ကောင်">👤 ဇာတ်ကောင်</option>
+                            <option value="သိုင်းကွက်/လက်နက်">⚔️ သိုင်း/လက်နက်</option>
+                            <option value="နေရာ/ဂိုဏ်း">🏯 နေရာ/ဂိုဏ်း</option>
+                            <option value="အခြား">📌 အခြား</option>
+                        </select>
+                        <input type="text" id="quickTermSource" placeholder="မူရင်းစာလုံး (ဥပမာ Su Lan)" class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                        <input type="text" id="quickTermTarget" placeholder="မြန်မာပြန် (ဥပမာ စုလန်)" class="flex-1 min-w-[110px] px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white">
+                        <button type="button" onclick="window.addQuickGlossaryTerm()" style="background: #ff7a00; color: #fff; border: none;" class="px-3.5 py-1.5 rounded-lg bg-[#ff7a00] text-white text-xs font-semibold shrink-0">+ ထည့်မည်</button>
+                    </div>
+
+                    <!-- Category Filter Chips & View Toggle -->
+                    <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                        <div class="flex flex-wrap items-center gap-1" id="noteCategoryFilterChips">
+                            <button type="button" onclick="window.setNoteCategoryFilter('ALL')" data-cat="ALL" class="note-cat-chip active">အားလုံး (<span id="noteTotalTermsBadge">0</span>/500)</button>
+                            <button type="button" onclick="window.setNoteCategoryFilter('ကျင့်စဉ်')" data-cat="ကျင့်စဉ်" class="note-cat-chip">⚡ ကျင့်စဉ်</button>
+                            <button type="button" onclick="window.setNoteCategoryFilter('ဇာတ်ကောင်')" data-cat="ဇာတ်ကောင်" class="note-cat-chip">👤 ဇာတ်ကောင်</button>
+                            <button type="button" onclick="window.setNoteCategoryFilter('သိုင်းကွက်/လက်နက်')" data-cat="သိုင်းကွက်/လက်နက်" class="note-cat-chip">⚔️ သိုင်း/လက်နက်</button>
+                            <button type="button" onclick="window.setNoteCategoryFilter('နေရာ/ဂိုဏ်း')" data-cat="နေရာ/ဂိုဏ်း" class="note-cat-chip">🏯 နေရာ/ဂိုဏ်း</button>
+                        </div>
+
+                        <div class="flex items-center gap-1 bg-slate-950 p-0.5 rounded-lg border border-slate-800">
+                            <button type="button" id="noteViewModeTextBtn" onclick="window.setNoteEditorViewMode('text')" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-amber-500 text-white">📝 စာသားပြင်ရန်</button>
+                            <button type="button" id="noteViewModeCardsBtn" onclick="window.setNoteEditorViewMode('cards')" class="px-2 py-1 rounded-md text-[11px] font-semibold text-slate-300">🗂 ကတ်စာရင်း</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. AI Glossary & Active Chapter Tools Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="window.extractGlossaryTermsWithAI()" style="background: rgba(168,85,247,0.22); border: 1px solid rgba(168,85,247,0.45); color: #e9d5ff;" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                            🔍 AI ဝေါဟာရသစ်ရှာမည်
+                        </button>
+                        <button type="button" onclick="window.openBatchGlossaryModal()" style="background: rgba(124,58,237,0.24); border: 1px solid rgba(139,92,246,0.55); color: #ede9fe;" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1" title="သိမ်းထားသော အခန်းများထဲမှ စိတ်ကြိုက်အခန်း ရွေးချယ်၍ ဝေါဟာရရှာမည်">
+                            📚 အခန်းရွေး ဝေါဟာရရှာ
+                        </button>
+                        <button type="button" onclick="window.scanMatchingTermsInSource()" style="background: rgba(14,165,233,0.2); border: 1px solid rgba(14,165,233,0.45); color: #7dd3fc;" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1" title="လက်ရှိ Home ရှိ မူရင်းစာသားထဲ ပါဝင်နေသော Note နှင့် Archive ဝေါဟာရများကို စစ်ဆေးရန်">
+                            🎯 မူရင်းစာထဲစစ်မည်
+                        </button>
+                        <button type="button" onclick="window.applyGlossaryToTranslatedOutput()" style="background: rgba(16,185,129,0.2); border: 1px solid rgba(16,185,129,0.45); color: #6ee7b7;" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1" title="Note နှင့် Archive ထဲရှိ အမည်/ဝေါဟာရများအတိုင်း ဘာသာပြန်ပြီးသား စာသားထဲတွင် တိုက်ရိုက်အစားထိုးပြင်ဆင်ရန်">
+                            🔄 ဘာသာပြန်ထဲ အစားထိုးမည်
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="window.deduplicateAndCleanNotes()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-medium" title="Note ထဲတွင် ထပ်နေသော ဝေါဟာရများကို ဖယ်ရှားရန်">
+                            🧹 ထပ်နေတာရှင်း
+                        </button>
+                        <button type="button" onclick="window.sortGlossaryNotesAZ()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium" title="A မှ Z အစဉ်လိုက်စီရန်">
+                            ⇅ A-Z
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search Filter & .TXT/.JSON Import/Export inside Notes Modal -->
+                <div id="noteExtraToolbar" class="flex flex-col gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <input type="text" id="noteSearchFilterInput" oninput="window.onNoteSearchInput(this.value)" placeholder="🔎 Note နှင့် သိမ်းပြီးသားထဲရှိ ဝေါဟာရ အမြန်ရှာရန်..." class="flex-1 min-w-[140px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white">
+                        <button type="button" onclick="window.exportGlossaryNoteTxt()" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-semibold" title="Note နှင့် Archive ကို .txt ဖိုင်ထုတ်ရန်">⬇ Note .TXT</button>
+                        <label class="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 text-xs font-semibold cursor-pointer" title=".txt ဖိုင်ထဲမှ ဝေါဟာရများ ပြန်သွင်းရန်">
+                            📂 သွင်းမည် <input type="file" accept=".txt" onchange="window.importGlossaryNoteTxt(event)" class="hidden">
+                        </label>
+                    </div>
+                    <div id="glossarySearchMatchPreview" class="hidden p-2.5 rounded-xl bg-slate-950/90 border border-amber-500/30"></div>
+                </div>
+
+                <!-- Textarea Editor View -->
+                <div id="noteTextEditorContainer">
+                    <textarea 
+                        id="userNotesInput" 
+                        rows="8"
+                        oninput="window.recordNoteHistoryOnInput(this.value); window.checkAndAutoArchive500(false);"
+                        placeholder="[ကျင့်စဉ်] Body Tempering Realm = ခန္ဓာကိုယ်သန့်စင်ခြင်းအဆင့်&#10;[ဇာတ်ကောင်] Su Lan = စုလန်"
+                        class="w-full p-3.5 rounded-xl bg-slate-900/95 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-500 text-sm font-novel leading-relaxed text-slate-100"
+                    ></textarea>
+                </div>
+
+                <!-- Interactive Card List View -->
+                <div id="noteCardsListContainer" class="hidden max-h-72 overflow-y-auto flex-col gap-1.5 pr-1"></div>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-slate-800 shrink-0">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="window.clearUserNotes()" style="background: rgba(244,63,94,0.15); color: #fb7185;" class="px-2.5 py-1.5 rounded-lg text-xs text-rose-400 font-medium transition">
+                        အားလုံးဖျက်မည်
+                    </button>
+                    <button type="button" id="undoNotesBtn" onclick="window.undoUserNotes()" disabled class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-medium flex items-center gap-1 transition disabled:opacity-40" title="နောက်တစ်ဆင့် ပြန်ဆုတ်ရန်">
+                        <span>↶ Undo</span>
+                    </button>
+                    <button type="button" id="redoNotesBtn" onclick="window.redoUserNotes()" disabled class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 text-xs font-medium flex items-center gap-1 transition disabled:opacity-40" title="ရှေ့တစ်ဆင့် ပြန်တိုးရန်">
+                        <span>↷ Redo</span>
+                    </button>
+                </div>
+                <button type="button" onclick="window.saveUserNotes()" style="background: #f59e0b; color: #fff; border: none;" class="bg-amber-500 hover:bg-amber-600 text-white font-semibold px-5 py-2 rounded-xl text-sm shadow-md transition">
+                    မှတ်သားမည် (Save)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Background Image & Opacity Modal -->
+    <div id="bgModal" onclick="if(event.target === this) window.toggleModal('bgModal')" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4" style="background: rgba(0,0,0,0.75);">
+        <div class="glass-panel bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
+                <h3 class="font-bold text-base sm:text-lg text-emerald-400">နောက်ခံပုံ နှင့် အလင်းအမှောင် ချိန်ညှိရန်</h3>
+                <button type="button" onclick="window.toggleModal('bgModal')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs">
+                    ပိတ်မည် ✕
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium mb-1.5 text-slate-300">ဖုန်း / ကွန်ပျူတာထဲမှ ပုံရွေးရန်</label>
+                    <input type="file" id="bgFileInput" accept="image/*" onchange="window.handleBgUpload(event)" class="w-full text-xs cursor-pointer">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium mb-1.5 text-slate-300">သို့မဟုတ် ပုံ Link (Image URL) ထည့်ရန်</label>
+                    <div class="flex gap-2">
+                        <input type="url" id="bgUrlInput" placeholder="https://example.com/wallpaper.jpg" class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs">
+                        <button type="button" onclick="window.applyBgUrl()" style="background: #f97316; color: #fff; border: none;" class="bg-orange-500 hover:bg-orange-600 text-white px-3.5 py-2 rounded-xl text-xs font-medium">ထည့်မည်</button>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between text-xs font-medium mb-1.5">
+                        <span>နောက်ခံ အလင်း/အမှောင် (Overlay Opacity)</span>
+                        <span id="opacityValueLabel">92%</span>
+                    </div>
+                    <input type="range" id="bgOpacitySlider" min="20" max="98" value="92" oninput="window.updateBgOpacity(this.value)" class="w-full accent-orange-500 cursor-pointer">
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center mt-6 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button type="button" onclick="window.removeBackground()" style="background: rgba(244,63,94,0.15); color: #fb7185;" class="px-3 py-1.5 rounded-lg text-xs text-rose-400 font-medium">
+                    နောက်ခံပုံ ပြန်ဖြုတ်မည်
+                </button>
+                <button type="button" onclick="window.toggleModal('bgModal')" class="bg-slate-800 text-white px-5 py-2 rounded-xl text-xs font-medium">
+                    ပိတ်မည်
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. API Key (5 Slots + Test Buttons + Auto-Failover) & Model Modal -->
+    <div id="apiModal" onclick="if(event.target === this) window.toggleModal('apiModal')" class="fixed inset-0 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4" style="background: rgba(0,0,0,0.75); z-index: 62;">
+        <div class="glass-panel bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-200 dark:border-slate-800">
+                <div>
+                    <h3 class="font-bold text-base sm:text-lg text-orange-400">Gemini API Keys (၁၀ ခု) နှင့် Model</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Key တစ်ခု မရပါက နောက်တစ်ခုသို့ အလိုအလျောက် ပြောင်းသုံးပေးပါမည်</p>
+                </div>
+                <button type="button" onclick="window.toggleModal('apiModal')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 text-xs">
+                    ပိတ်မည် ✕
+                </button>
+            </div>
+
+            <div class="space-y-3">
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold text-amber-300">Google Gemini API Keys (Test နှိပ်၍ စစ်ဆေးနိုင်သည်)</label>
+                        <button type="button" onclick="window.clearAllApiKeyInputs()" class="text-[11px] text-rose-400 hover:underline" style="background: transparent; border: none;">အားလုံးရှင်းမည်</button>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-orange-400 w-12 shrink-0">Key 1:</span>
+                        <input type="text" id="apiKeyInput1" placeholder="AIzaSy... (အဓိက Key 1)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                        <button type="button" onclick="window.testSingleApiKeySlot(1)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold shrink-0">Test</button>
+                        <span id="keySlotStatus_1" class="text-[11px] font-bold w-10 text-center shrink-0"></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-amber-400 w-12 shrink-0">Key 2:</span>
+                        <input type="text" id="apiKeyInput2" placeholder="AIzaSy... (အရန် Key 2)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                        <button type="button" onclick="window.testSingleApiKeySlot(2)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold shrink-0">Test</button>
+                        <span id="keySlotStatus_2" class="text-[11px] font-bold w-10 text-center shrink-0"></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-emerald-400 w-12 shrink-0">Key 3:</span>
+                        <input type="text" id="apiKeyInput3" placeholder="AIzaSy... (အရန် Key 3)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                        <button type="button" onclick="window.testSingleApiKeySlot(3)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold shrink-0">Test</button>
+                        <span id="keySlotStatus_3" class="text-[11px] font-bold w-10 text-center shrink-0"></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-sky-400 w-12 shrink-0">Key 4:</span>
+                        <input type="text" id="apiKeyInput4" placeholder="AIzaSy... (အရန် Key 4)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                        <button type="button" onclick="window.testSingleApiKeySlot(4)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold shrink-0">Test</button>
+                        <span id="keySlotStatus_4" class="text-[11px] font-bold w-10 text-center shrink-0"></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-purple-400 w-12 shrink-0">Key 5:</span>
+                        <input type="text" id="apiKeyInput5" placeholder="AIzaSy... (အရန် Key 5)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                        <button type="button" onclick="window.testSingleApiKeySlot(5)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold shrink-0">Test</button>
+                        <span id="keySlotStatus_5" class="text-[11px] font-bold w-10 text-center shrink-0"></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-pink-400 w-12 shrink-0">Key 6:</span>
+                        <input type="text" id="apiKeyInput6" placeholder="AIzaSy... (အရန် Key 6)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                        <button type="button" onclick="window.testSingleApiKeySlot(6)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold shrink-0">Test</button>
+                        <span id="keySlotStatus_6" class="text-[11px] font-bold w-10 text-center shrink-0"></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-teal-400 w-12 shrink-0">Key 7:</span>
+                        <input type="text" id="apiKeyInput7" placeholder="AIzaSy... (အရန် Key 7)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                        <button type="button" onclick="window.testSingleApiKeySlot(7)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold shrink-0">Test</button>
+                        <span id="keySlotStatus_7" class="text-[11px] font-bold w-10 text-center shrink-0"></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-indigo-400 w-12 shrink-0">Key 8:</span>
+                        <input type="text" id="apiKeyInput8" placeholder="AIzaSy... (အရန် Key 8)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                        <button type="button" onclick="window.testSingleApiKeySlot(8)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold shrink-0">Test</button>
+                        <span id="keySlotStatus_8" class="text-[11px] font-bold w-10 text-center shrink-0"></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-lime-400 w-12 shrink-0">Key 9:</span>
+                        <input type="text" id="apiKeyInput9" placeholder="AIzaSy... (အရန် Key 9)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                        <button type="button" onclick="window.testSingleApiKeySlot(9)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold shrink-0">Test</button>
+                        <span id="keySlotStatus_9" class="text-[11px] font-bold w-10 text-center shrink-0"></span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-bold text-cyan-400 w-12 shrink-0">Key 10:</span>
+                        <input type="text" id="apiKeyInput10" placeholder="AIzaSy... (အရန် Key 10)" class="flex-1 min-w-0 px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                        <button type="button" onclick="window.testSingleApiKeySlot(10)" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-[11px] font-semibold shrink-0">Test</button>
+                        <span id="keySlotStatus_10" class="text-[11px] font-bold w-10 text-center shrink-0"></span>
+                    </div>
+                </div>
+
+                <div class="pt-1">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-medium">AI Model ရွေးချယ်ရန်</label>
+                        <button type="button" onclick="window.fetchAvailableModels(false)" class="px-2 py-0.5 rounded bg-orange-500/15 text-[11px] text-orange-400 font-medium">
+                            🔄 Model စာရင်းဆွဲရန်
+                        </button>
+                    </div>
+                    <select id="modelSelect" onchange="document.getElementById('customModelInput').value = this.value" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm">
+                        <option value="gemini-2.5-pro">gemini-2.5-pro (Gemini Pro - အသေးစိတ် ဝတ္ထုဟန် အကြံပြု)</option>
+                        <option value="gemini-3.1-pro-preview">gemini-3.1-pro-preview (Gemini 3.1 Pro - အဆင့်မြင့် ဝတ္ထုဟန်)</option>
+                        <option value="gemini-4-neon">gemini-4-neon (Gemini 4 Flagship - အရည်အသွေးအမြင့်ဆုံး)</option>
+                        <option value="gemini-4-hydrogen">gemini-4-hydrogen (Gemini 4 - မြန်ဆန်ပြီး အရည်အသွေးမြင့်)</option>
+                        <option value="gemini-3.8-flash">gemini-3.8-flash (Gemini 2.5 Pro အစားထိုး မြန်ဆန်)</option>
+                        <option value="gemini-2.5-flash">gemini-2.5-flash (ပုံမှန် Flash Model)</option>
+                        <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (ပေါ့ပါးမြန်ဆန်ပြီး Quota သက်သာ)</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium mb-1 text-slate-400">အသုံးပြုမည့် Model အမည်</label>
+                    <input type="text" id="customModelInput" value="gemini-2.5-pro" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 mt-5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button type="button" onclick="window.saveApiSettings()" style="background: #ff7a00; color: #fff; border: none;" class="bg-[#ff7a00] hover:bg-orange-500 text-white font-medium px-5 py-2 rounded-xl text-sm shadow-md transition">
+                    API Keys နှင့် Model သိမ်းမည်
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Safe Download Ready Banner -->
+    <div id="mobileDownloadBar" class="fixed bottom-24 left-3 right-3 sm:left-auto sm:right-5 sm:max-w-md hidden" style="z-index: 65;">
+        <div class="glass-panel bg-slate-900/98 text-white p-3.5 rounded-2xl shadow-2xl border border-blue-500/60 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-xs font-bold shrink-0">⬇</span>
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-blue-300">ဖုန်းထဲသို့ ဖိုင်ဒေါင်းလုဒ်ဆွဲရန် အသင့်ဖြစ်ပါပြီ</div>
+                        <div id="mobileDownloadFileName" class="text-[11px] text-slate-300 truncate">chapter.doc</div>
+                    </div>
+                </div>
+                <button type="button" onclick="window.closeMobileDownloadBar()" class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-xs shrink-0">✕</button>
+            </div>
+            <div class="flex items-center gap-2">
+                <a id="mobileDirectDownloadLink" href="#" download="" class="flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold text-center shadow-lg" style="background: #2563eb; color: #fff; text-decoration: none;">
+                    📥 ဖုန်းထဲသို့ တိုက်ရိုက်သိမ်းမည် (Download)
+                </a>
+                <button type="button" id="mobileShareFileBtn" onclick="window.shareLastDownloadedFile()" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shrink-0" style="background: #059669; color: #fff; border: none;">
+                    📤 Save to Phone
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification (Top-positioned so it NEVER covers Mobile Download Bar) -->
+    <div id="toast" class="fixed top-16 sm:top-20 right-3 left-3 sm:left-auto sm:max-w-md opacity-0 transition-all duration-300 pointer-events-none" style="z-index: 70; transform: translateY(-96px);">
+        <div class="glass-panel bg-slate-900/95 text-white px-4 py-3 rounded-xl shadow-xl flex items-start gap-2.5 text-xs sm:text-sm border border-orange-500/40">
+            <span class="text-[#ff7a00] font-bold" style="color: #ff7a00;">✓</span>
+            <span id="toastMsg" class="leading-relaxed break-words">အောင်မြင်ပါသည်</span>
+        </div>
+    </div>
+
+    <!-- ================= UNIVERSAL JAVASCRIPT ENGINE ================= -->
+    <script src="js/app.js"></script>
+</body>
+</html>
